@@ -25,9 +25,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { user, post }
 }
 
-export default function EditPostPage({ loaderData: { user, post }, actionData }: Route.ComponentProps) {
-  const [stateErrors, setFieldErrors] = useState(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined)
-  const fieldErrors = { ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}), ...stateErrors }
+export default function EditPostPage({
+  loaderData: { user, post },
+  actionData,
+}: Route.ComponentProps) {
+  const [stateErrors, setFieldErrors] = useState(
+    actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined,
+  )
+  const fieldErrors = {
+    ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}),
+    ...stateErrors,
+  }
   return (
     <Layout user={user}>
       {!post ? (
@@ -74,7 +82,8 @@ const EditPostForm = Schema.Struct({
 export async function action({ request, context }: Route.ActionArgs) {
   const user = requireUser(context, request)
   const form = await readForm(request, EditPostForm)
-  if (form._tag === 'None') return data({ formError: 'Form not submitted correctly.' }, { status: 400 })
+  if (form._tag === 'None')
+    return data({ formError: 'Form not submitted correctly.' }, { status: 400 })
   const { id, title, body } = form.value
   const tags = normalizePostTags(form.value.tags)
   const fieldErrors = validatePost({ title, body, tags })

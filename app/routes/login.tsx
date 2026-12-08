@@ -27,12 +27,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
           </label>
           <div className="mt-1 sm:col-span-2 sm:mt-0">
             <div className="relative mt-1 rounded-md">
-              <Input
-                type="text"
-                id="username-input"
-                name="username"
-                required
-              />
+              <Input type="text" id="username-input" name="username" required />
             </div>
           </div>
         </div>
@@ -46,12 +41,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
           </label>
           <div className="mt-1 sm:col-span-2 sm:mt-0">
             <div className="relative mt-1 rounded-md">
-              <Input
-                type="password"
-                id="password-input"
-                name="password"
-                required
-              />
+              <Input type="password" id="password-input" name="password" required />
             </div>
           </div>
         </div>

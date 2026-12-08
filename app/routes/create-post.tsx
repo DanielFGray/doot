@@ -17,8 +17,13 @@ export function loader({ context, request }: Route.LoaderArgs) {
 }
 
 export default function CreatePostPage({ loaderData: { user }, actionData }: Route.ComponentProps) {
-  const [stateErrors, setFieldErrors] = useState<undefined | Fields>(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined)
-  const fieldErrors = { ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}), ...stateErrors }
+  const [stateErrors, setFieldErrors] = useState<undefined | Fields>(
+    actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined,
+  )
+  const fieldErrors = {
+    ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}),
+    ...stateErrors,
+  }
   return (
     <Layout user={user}>
       <Form
@@ -58,7 +63,8 @@ const PostForm = Schema.Struct({
 export async function action({ request, context }: Route.ActionArgs) {
   const user = requireUser(context, request)
   const form = await readForm(request, PostForm)
-  if (form._tag === 'None') return data({ formError: 'Form not submitted correctly.' }, { status: 400 })
+  if (form._tag === 'None')
+    return data({ formError: 'Form not submitted correctly.' }, { status: 400 })
   const { title, body } = form.value
   const tags = normalizePostTags(form.value.tags)
   const fieldErrors = validatePost({ title, body, tags })

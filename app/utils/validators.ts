@@ -16,13 +16,13 @@ function validateUserPassword(password: string): string | undefined {
 }
 
 function validateUserEmail(email: string): string | undefined {
-  if (email.length > 1 && ! email.includes('@')) {
+  if (email.length > 1 && !email.includes('@')) {
     return 'Please enter a valid email address'
   }
   return undefined
 }
 
-export function validateUser(fields: { username: string, email: string, password: string }) {
+export function validateUser(fields: { username: string; email: string; password: string }) {
   return {
     username: validateUserUsername(fields.username),
     password: validateUserPassword(fields.password),
@@ -64,7 +64,7 @@ export function normalizePostTags(tags: string | null | undefined) {
   return Array.from(new Set((tags ?? '').split(/,\s*/).filter(Boolean)))
 }
 
-export function validatePost(fields: { title: string, body: string, tags: string[] }) {
+export function validatePost(fields: { title: string; body: string; tags: string[] }) {
   return {
     title: validatePostTitle(fields.title),
     body: validatePostBody(fields.body),

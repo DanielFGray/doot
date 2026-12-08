@@ -9,7 +9,10 @@ import { Users, type ProfilePatch } from '~/server/users.server'
 import type { Route } from './+types/settings'
 
 type Fields = Partial<
-  Record<'username' | 'avatar' | 'email' | 'oldPassword' | 'newPassword' | 'confirmPassword', string>
+  Record<
+    'username' | 'avatar' | 'email' | 'oldPassword' | 'newPassword' | 'confirmPassword',
+    string
+  >
 >
 
 /** What the action reports back to the form. */

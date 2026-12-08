@@ -1,11 +1,4 @@
-import {
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-  isRouteErrorResponse,
-} from 'react-router'
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from 'react-router'
 import type { Route } from './+types/root'
 import { appMiddleware, getUser } from '~/server/runtime.server'
 
@@ -91,8 +84,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
       </head>
       <body>
         <Scripts />
-        an error occurred 🙁
-        {message}
+        an error occurred 🙁{message}
       </body>
     </html>
   )

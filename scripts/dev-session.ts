@@ -13,7 +13,9 @@ if (!username) throw new Error('usage: dev-session.ts <username>')
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   const sessions = yield* Sessions
-  const rows = yield* sql.unsafe(`select user_id as "userId" from users where username = $1`, [username])
+  const rows = yield* sql.unsafe(`select user_id as "userId" from users where username = $1`, [
+    username,
+  ])
   const [{ userId }] = yield* Schema.decodeUnknownEffect(
     Schema.Tuple([Schema.Struct({ userId: Schema.String })]),
   )(rows)

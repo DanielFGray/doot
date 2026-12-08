@@ -53,15 +53,20 @@ export default function PostPage({ loaderData: { post }, matches }: Route.Compon
                   id="comment_sort"
                   items={sortItems}
                   selected={commentSort}
-                  setSelected={sort => setCommentSort(sortItems.find(i => i.value === sort)?.value ?? 'popularity')}
+                  setSelected={sort =>
+                    setCommentSort(sortItems.find(i => i.value === sort)?.value ?? 'popularity')
+                  }
                 />
               </div>
               <div className="flex flex-col gap-2">
-                {post.comments
-                  .toSorted(byCommentSort(commentSort))
-                  .map(c => (
-                    <Comment key={c.commentId} comment={c} currentUser={user} sortedBy={commentSort} />
-                  ))}
+                {post.comments.toSorted(byCommentSort(commentSort)).map(c => (
+                  <Comment
+                    key={c.commentId}
+                    comment={c}
+                    currentUser={user}
+                    sortedBy={commentSort}
+                  />
+                ))}
               </div>
             </>
           )}

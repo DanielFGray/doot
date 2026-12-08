@@ -32,7 +32,9 @@ export class IncorrectPassword extends Schema.TaggedError<IncorrectPassword>()(
 ) {}
 
 // The driver nests the Postgres error (with its SQLSTATE `code`) inside the SqlError.
-const PgFailure = Schema.Struct({ reason: Schema.Struct({ cause: Schema.Struct({ code: Schema.String }) }) })
+const PgFailure = Schema.Struct({
+  reason: Schema.Struct({ cause: Schema.Struct({ code: Schema.String }) }),
+})
 const decodePgFailure = Schema.decodeUnknownOption(PgFailure)
 
 /**

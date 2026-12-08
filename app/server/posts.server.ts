@@ -69,7 +69,12 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
 
     const editableQuery = SqlSchema.findOneOption({
       Request: Schema.Struct({ ...PostId.fields, userId: Schema.String }),
-      Result: Schema.Struct({ ...PostId.fields, title: Schema.String, body: Schema.String, tags: Schema.String }),
+      Result: Schema.Struct({
+        ...PostId.fields,
+        title: Schema.String,
+        body: Schema.String,
+        tags: Schema.String,
+      }),
       execute: ({ postId, userId }) => sql`
         select post_id as "postId", title, body, array_to_string(tags, ', ') as tags
         from posts
@@ -89,17 +94,16 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
     )
 
     /** One post with its comment tree. */
-    const withComments = Effect.fn('Posts.withComments')(
-      (postId: string, userId: string | null) =>
-        withCommentsQuery({ postId, userId }).pipe(
-          Effect.mapError(cause => new DatabaseError({ cause })),
-          Effect.flatMap(
-            Option.match({
-              onNone: () => Effect.fail(new PostNotFound({ postId })),
-              onSome: Effect.succeed,
-            }),
-          ),
+    const withComments = Effect.fn('Posts.withComments')((postId: string, userId: string | null) =>
+      withCommentsQuery({ postId, userId }).pipe(
+        Effect.mapError(cause => new DatabaseError({ cause })),
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.fail(new PostNotFound({ postId })),
+            onSome: Effect.succeed,
+          }),
         ),
+      ),
     )
 
     /** Add a post. The author votes it up. Returns its id. */

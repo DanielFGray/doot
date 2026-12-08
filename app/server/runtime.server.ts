@@ -63,7 +63,11 @@ export function getUser(context: Readonly<RouterContextProvider>) {
  */
 export async function run<A>(
   context: Readonly<RouterContextProvider>,
-  effect: Effect.Effect<A, DatabaseError | PostNotFound | CommentNotFound, Layer.Success<typeof AppLayer>>,
+  effect: Effect.Effect<
+    A,
+    DatabaseError | PostNotFound | CommentNotFound,
+    Layer.Success<typeof AppLayer>
+  >,
 ): Promise<A> {
   const result = await context.get(runtimeContext).runPromise(Effect.result(effect))
   if (Result.isSuccess(result)) return result.success
@@ -87,7 +91,10 @@ export function requireSession(context: Readonly<RouterContextProvider>, request
 // Where to send a visitor back after login. A form post has no page of its own to
 // return to (its URL only accepts posts), so use the page the form was on.
 function returnPath(request: Request) {
-  const url = new URL(request.method === 'GET' ? request.url : (request.headers.get('Referer') ?? '/'), request.url)
+  const url = new URL(
+    request.method === 'GET' ? request.url : (request.headers.get('Referer') ?? '/'),
+    request.url,
+  )
   return url.origin === new URL(request.url).origin ? url.pathname + url.search : '/'
 }
 

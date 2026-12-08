@@ -24,8 +24,7 @@ export function ContentDropdown({
   ...actions
 }: {
   isOwner: boolean
-} & Record<'favorite' | 'share' | 'edit' | 'delete', () => void>
-) {
+} & Record<'favorite' | 'share' | 'edit' | 'delete', () => void>) {
   const items: ListItems = [
     [
       { id: 'favorite', Icon: HeartIcon, label: 'Add to favorites', action: actions.favorite },
@@ -35,7 +34,13 @@ export function ContentDropdown({
   if (isOwner) {
     items.push([
       { id: 'edit', Icon: PencilAltIcon, label: 'Edit', action: actions.edit },
-      { id: 'delete', Icon: TrashIcon, label: 'Delete', action: actions.delete, styles: { iconClassNames: '' } },
+      {
+        id: 'delete',
+        Icon: TrashIcon,
+        label: 'Delete',
+        action: actions.delete,
+        styles: { iconClassNames: '' },
+      },
     ])
   }
   return <Dropdown items={items} />

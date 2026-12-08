@@ -26,7 +26,10 @@ layer(TestLayer)('Users', it => {
         password: 'correct horse',
         email: 'auth_alice@example.com',
       })
-      assert.strictEqual(yield* users.login({ username: 'auth_alice', password: 'correct horse' }), userId)
+      assert.strictEqual(
+        yield* users.login({ username: 'auth_alice', password: 'correct horse' }),
+        userId,
+      )
       assert.strictEqual(
         yield* users.login({ username: 'auth_alice@example.com', password: 'correct horse' }),
         userId,
@@ -83,7 +86,11 @@ layer(TestLayer)('Users', it => {
     Effect.gen(function* () {
       const users = yield* Users
       const sessions = yield* Sessions
-      const userId = yield* users.register({ username: 'auth_erin', password: 'old-pass-1', email: null })
+      const userId = yield* users.register({
+        username: 'auth_erin',
+        password: 'old-pass-1',
+        email: null,
+      })
       const current = yield* sessions.create(userId)
       const other = yield* sessions.create(userId)
 
@@ -98,7 +105,10 @@ layer(TestLayer)('Users', it => {
         .login({ username: 'auth_erin', password: 'old-pass-1' })
         .pipe(Effect.flip)
       assert.instanceOf(oldLogin, InvalidCredentials)
-      assert.strictEqual(yield* users.login({ username: 'auth_erin', password: 'new-pass-2' }), userId)
+      assert.strictEqual(
+        yield* users.login({ username: 'auth_erin', password: 'new-pass-2' }),
+        userId,
+      )
 
       const stillIn = yield* sessions.fromCookieHeader(cookieHeader(current.setCookie))
       assert.strictEqual(Option.getOrNull(stillIn)?.user.username, 'auth_erin')
@@ -110,11 +120,20 @@ layer(TestLayer)('Users', it => {
     Effect.gen(function* () {
       const users = yield* Users
       const sessions = yield* Sessions
-      const userId = yield* users.register({ username: 'auth_hal', password: 'some-pass', email: null })
+      const userId = yield* users.register({
+        username: 'auth_hal',
+        password: 'some-pass',
+        email: null,
+      })
       const { sessionId, setCookie } = yield* sessions.create(userId)
       const messages = yield* users.updateProfile(
         userId,
-        { username: 'auth_hal2', avatarUrl: undefined, oldPassword: undefined, newPassword: undefined },
+        {
+          username: 'auth_hal2',
+          avatarUrl: undefined,
+          oldPassword: undefined,
+          newPassword: undefined,
+        },
         sessionId,
       )
       assert.deepStrictEqual(messages, ['updated username'])
@@ -127,7 +146,11 @@ layer(TestLayer)('Users', it => {
     Effect.gen(function* () {
       const users = yield* Users
       const sessions = yield* Sessions
-      const userId = yield* users.register({ username: 'auth_frank', password: 'old-pass-1', email: null })
+      const userId = yield* users.register({
+        username: 'auth_frank',
+        password: 'old-pass-1',
+        email: null,
+      })
       const { sessionId } = yield* sessions.create(userId)
       const error = yield* users
         .updateProfile(userId, { oldPassword: 'not-it', newPassword: 'new-pass-2' }, sessionId)
@@ -140,7 +163,11 @@ layer(TestLayer)('Users', it => {
     Effect.gen(function* () {
       const users = yield* Users
       const sessions = yield* Sessions
-      const userId = yield* users.register({ username: 'auth_gina', password: 'some-pass', email: null })
+      const userId = yield* users.register({
+        username: 'auth_gina',
+        password: 'some-pass',
+        email: null,
+      })
       const header = cookieHeader((yield* sessions.create(userId)).setCookie)
       assert.isTrue(Option.isSome(yield* sessions.fromCookieHeader(header)))
       const cleared = yield* sessions.destroy(header)

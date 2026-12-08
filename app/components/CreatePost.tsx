@@ -39,10 +39,7 @@ export function CreatePostForm({
         </div>
       </div>
       <div className="mt-1">
-        <PostInput
-          name="body"
-          defaultValue={defaultValues?.body}
-        />
+        <PostInput name="body" defaultValue={defaultValues?.body} />
         {fieldErrors?.body && (
           <p className="mt-2 text-sm text-red-600" id="body-error">
             {fieldErrors.body}

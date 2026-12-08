@@ -11,7 +11,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (form._tag === 'None') return data({ error: 'id is not a string' }, { status: 400 })
   const deleted = await run(
     context,
-    Comments.use(comments => comments.remove({ commentId: form.value.id, userId: user.userId })).pipe(
+    Comments.use(comments =>
+      comments.remove({ commentId: form.value.id, userId: user.userId }),
+    ).pipe(
       Effect.as(true),
       Effect.catchTag('CommentNotFound', () => Effect.succeed(false)),
     ),

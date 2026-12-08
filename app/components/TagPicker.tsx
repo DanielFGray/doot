@@ -16,7 +16,12 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
     }
   }, [query])
   return (
-    <Combobox value={selection} onChange={(tags: string[]) => setSelection(tags)} name="tags" multiple>
+    <Combobox
+      value={selection}
+      onChange={(tags: string[]) => setSelection(tags)}
+      name="tags"
+      multiple
+    >
       <Combobox.Label className="block text-sm font-medium leading-5 text-gray-900 dark:text-gray-300">
         Tags
       </Combobox.Label>
@@ -105,7 +110,13 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
                           selected ? 'font-semibold' : 'font-normal',
                         )}
                       >
-                        {tag}{count && <> {count} post{count === 1 ? '' : 's'}</>}
+                        {tag}
+                        {count && (
+                          <>
+                            {' '}
+                            {count} post{count === 1 ? '' : 's'}
+                          </>
+                        )}
                       </span>
                       {selected && (
                         <span

@@ -48,9 +48,7 @@ export class Sessions extends Context.Service<Sessions>()('doot/server/sessions'
     })
 
     // The id a Cookie header carries, if its signature and shape are valid.
-    const sessionIdFromCookieHeader = Effect.fnUntraced(function* (
-      header: string | null,
-    ) {
+    const sessionIdFromCookieHeader = Effect.fnUntraced(function* (header: string | null) {
       // `parse` returns null for a missing cookie or a bad signature.
       const value = yield* Effect.promise(() => cookie.parse(header))
       return Schema.decodeUnknownOption(SessionId)(value)

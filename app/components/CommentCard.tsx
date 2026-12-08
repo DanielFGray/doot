@@ -25,8 +25,17 @@ export function Comment({
   depth?: number
   sortedBy: 'popularity' | 'score' | 'createdAt'
 }) {
-  const { commentId, postId, body, username, score, createdAt, updatedAt, currentUserVoted, children } =
-    comment
+  const {
+    commentId,
+    postId,
+    body,
+    username,
+    score,
+    createdAt,
+    updatedAt,
+    currentUserVoted,
+    children,
+  } = comment
   const [showCommentForm, setShowCommentForm] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditForm, setShowEditForm] = useState(false)
@@ -75,7 +84,9 @@ export function Comment({
               <input type="hidden" name="id" value={commentId} />
             </editFetcher.Form>
           ) : (
-            <div className="prose max-w-none wrap-break-word dark:prose-invert">{formatter(body)}</div>
+            <div className="prose max-w-none wrap-break-word dark:prose-invert">
+              {formatter(body)}
+            </div>
           )}
           <span className="text-sm font-light">
             <span
@@ -131,17 +142,15 @@ export function Comment({
         />
       )}
       <div className="flex flex-col gap-2 pt-1">
-        {children
-          .toSorted(byCommentSort(sortedBy))
-          .map(child => (
-            <Comment
-              key={child.commentId}
-              comment={child}
-              currentUser={currentUser}
-              sortedBy={sortedBy}
-              depth={depth + 1}
-            />
-          ))}
+        {children.toSorted(byCommentSort(sortedBy)).map(child => (
+          <Comment
+            key={child.commentId}
+            comment={child}
+            currentUser={currentUser}
+            sortedBy={sortedBy}
+            depth={depth + 1}
+          />
+        ))}
       </div>
       <Modal
         action="Delete"
@@ -149,7 +158,10 @@ export function Comment({
         title="Delete comment?"
         close={() => setShowDeleteModal(false)}
         confirmed={() => {
-          void deleteFetcher.submit({ id: commentId }, { action: '/api/delete-comment', method: 'post' })
+          void deleteFetcher.submit(
+            { id: commentId },
+            { action: '/api/delete-comment', method: 'post' },
+          )
           setShowDeleteModal(false)
         }}
         danger

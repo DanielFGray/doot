@@ -9,7 +9,9 @@ import { SQL } from 'bun'
 const file = process.argv[2] ?? process.env.SEED_FILE ?? 'db/data_dump.sql'
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required')
 if (!fs.existsSync(file)) {
-  console.error(`seed file not found: ${file}\nPass a pg_dump --data-only --inserts file as an argument or set SEED_FILE.`)
+  console.error(
+    `seed file not found: ${file}\nPass a pg_dump --data-only --inserts file as an argument or set SEED_FILE.`,
+  )
   process.exit(1)
 }
 

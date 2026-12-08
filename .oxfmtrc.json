@@ -5,5 +5,14 @@
   "semi": false,
   "trailingComma": "all",
   "arrowParens": "avoid",
-  "ignorePatterns": [".luarc.json", "cartridge.json", "build/**", ".react-router/**", "public/**", "migrations/**", "db/**", "*.md"]
+  "ignorePatterns": [
+    ".luarc.json",
+    "cartridge.json",
+    "build/**",
+    ".react-router/**",
+    "public/**",
+    "migrations/**",
+    "db/**",
+    "*.md"
+  ]
 }

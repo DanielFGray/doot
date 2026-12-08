@@ -27,7 +27,11 @@ export class Comments extends Context.Service<Comments>()('doot/server/comments'
     })
 
     const updateQuery = SqlSchema.findOneOption({
-      Request: Schema.Struct({ commentId: Schema.String, userId: Schema.String, body: Schema.String }),
+      Request: Schema.Struct({
+        commentId: Schema.String,
+        userId: Schema.String,
+        body: Schema.String,
+      }),
       Result: CommentId,
       execute: ({ commentId, userId, body }) => sql`
         update posts_comments set body = ${body}

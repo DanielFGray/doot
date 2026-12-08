@@ -6,7 +6,10 @@ import type { Route } from './+types/home'
 
 export async function loader({ context }: Route.LoaderArgs) {
   const user = getUser(context)
-  const posts = await run(context, Posts.use(p => p.top(user?.userId ?? null)))
+  const posts = await run(
+    context,
+    Posts.use(p => p.top(user?.userId ?? null)),
+  )
   return { posts }
 }
 

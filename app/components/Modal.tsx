@@ -43,7 +43,7 @@ export function Modal({
   children: React.ReactNode
   confirmed: () => void
   close: () => void
-  action: string,
+  action: string
   danger?: boolean
   iconColor?: `text-${Colors}-${500 | 600 | 700 | 800 | 900}`
   icon: (props: React.ComponentProps<'svg'>) => React.JSX.Element

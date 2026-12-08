@@ -56,7 +56,9 @@ export const CommentInfo: Schema.Codec<CommentInfo, CommentInfoEncoded> = Schema
   body: Schema.String,
   createdAt: Schema.DateFromString,
   updatedAt: Schema.DateFromString,
-  children: Schema.Array(Schema.suspend((): Schema.Codec<CommentInfo, CommentInfoEncoded> => CommentInfo)),
+  children: Schema.Array(
+    Schema.suspend((): Schema.Codec<CommentInfo, CommentInfoEncoded> => CommentInfo),
+  ),
 })
 
 export const PostWithComments = Schema.Struct({

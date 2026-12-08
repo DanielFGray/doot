@@ -1,9 +1,10 @@
 {
-  "private": true,
   "name": "doot",
-  "type": "module",
+  "private": true,
   "description": "",
   "license": "",
+  "type": "module",
+  "sideEffects": false,
   "scripts": {
     "dev": "bun --bun react-router dev",
     "build": "bun --bun react-router build",
@@ -58,6 +59,5 @@
     "typesync": "^0.10.0",
     "vite": "8.4.1",
     "vitest": "5"
-  },
-  "sideEffects": false
+  }
 }
