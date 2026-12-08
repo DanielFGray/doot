@@ -233,3 +233,10 @@ Reply and edit are inline forms (`CommentForm`); only delete uses a dialog
   Cancel and returns to the trigger on close. After a confirmed delete the comment
   may vanish, so focus then falls back to the page.
 - The post-level "Comment" button in `PostArticle` opens the same form.
+
+## Related posts
+
+Under the post, above its comments, `RelatedPosts` lists up to 5 posts that share tags
+(title and tags). A link keeps the feed prefix through `feedBase` and the `?sort=` search,
+and swaps the open post in place without a view transition, like a feed row while a thread
+is open. With no related posts the section is absent. Ranking and cost: `related.md`.

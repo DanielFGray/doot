@@ -29,6 +29,14 @@ export type PostInfo = typeof PostInfo.Type
 /** A post as listed by ranking queries, which also return its popularity. */
 export const RankedPost = Schema.Struct({ ...PostInfo.fields, popularity: Schema.Finite })
 
+/** A post listed under another because they share tags. */
+export const RelatedPost = Schema.Struct({
+  postId: Schema.String,
+  title: Schema.String,
+  tags: Schema.Array(Schema.String),
+  createdAt: Schema.Date,
+})
+
 export interface CommentInfo {
   readonly commentId: string
   readonly postId: string
