@@ -13,9 +13,8 @@ pg_hashids extensions).
 2. `bun run db:up`
 
     Starts the local dev postgres, creates the dev, shadow and test databases,
-    and writes their connection settings to `.env`. The migration tooling also
-    reads `DATABASE_OWNER` (the dev owner role) and `DATABASE_URL` from `.env`;
-    add them if `db:up` has not.
+    and writes their connection settings to `.env`, including `DATABASE_OWNER`
+    and `DATABASE_URL`, which the doot service in `cartridge.json` declares.
 
 3. `bun run db:reset`
 

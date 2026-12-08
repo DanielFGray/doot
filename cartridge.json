@@ -4,8 +4,41 @@
   "postgres": [
     {
       "database": "doot",
-      "extensions": ["citext", "pgcrypto", "pg_hashids"]
+      "extensions": [
+        "citext",
+        "pgcrypto",
+        "pg_hashids"
+      ]
     }
   ],
-  "services": []
+  "services": [
+    {
+      "name": "doot",
+      "image": "doot",
+      "containerPort": 3000,
+      "environment": [
+        {
+          "name": "NODE_ENV",
+          "value": "production"
+        },
+        {
+          "name": "PORT",
+          "value": "3000"
+        },
+        {
+          "name": "DATABASE_OWNER",
+          "database": "doot",
+          "role": "owner"
+        }
+      ],
+      "secrets": [
+        {
+          "_tag": "PostgresCredentials",
+          "database": "doot",
+          "login": "migration",
+          "urlEnv": "DATABASE_URL"
+        }
+      ]
+    }
+  ]
 }
