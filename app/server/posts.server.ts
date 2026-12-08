@@ -4,6 +4,13 @@ import { PostWithComments, RankedPost } from '~/types'
 import { PgLive } from './db.server'
 import { DatabaseError, PostNotFound } from './errors.server'
 
+const PostId = Schema.Struct({ postId: Schema.String })
+const PostFields = Schema.Struct({
+  title: Schema.String,
+  body: Schema.String,
+  tags: Schema.Array(Schema.String),
+})
+
 const UserId = Schema.NullOr(Schema.String)
 
 export class Posts extends Context.Service<Posts>()('doot/server/posts', {
@@ -32,6 +39,50 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
       `,
     })
 
+    const createQuery = SqlSchema.findOne({
+      Request: Schema.Struct({ ...PostFields.fields, userId: Schema.String }),
+      Result: PostId,
+      execute: ({ title, body, tags, userId }) => sql`
+        select create_post(${title}, ${body}, ${tags}::text[]::tag[], ${userId}::uuid) as "postId"
+      `,
+    })
+
+    const updateQuery = SqlSchema.findOneOption({
+      Request: Schema.Struct({ ...PostFields.fields, ...PostId.fields, userId: Schema.String }),
+      Result: PostId,
+      execute: ({ postId, title, body, tags, userId }) => sql`
+        update posts set (title, body, tags) = (${title}, ${body}, ${tags}::text[]::tag[])
+        where post_id = ${postId} and user_id = ${userId}::uuid
+        returning post_id as "postId"
+      `,
+    })
+
+    const removeQuery = SqlSchema.findOneOption({
+      Request: Schema.Struct({ ...PostId.fields, userId: Schema.String }),
+      Result: PostId,
+      execute: ({ postId, userId }) => sql`
+        delete from posts
+        where post_id = ${postId} and user_id = ${userId}::uuid
+        returning post_id as "postId"
+      `,
+    })
+
+    const editableQuery = SqlSchema.findOneOption({
+      Request: Schema.Struct({ ...PostId.fields, userId: Schema.String }),
+      Result: Schema.Struct({ ...PostId.fields, title: Schema.String, body: Schema.String, tags: Schema.String }),
+      execute: ({ postId, userId }) => sql`
+        select post_id as "postId", title, body, array_to_string(tags, ', ') as tags
+        from posts
+        where post_id = ${postId} and user_id = ${userId}::uuid
+      `,
+    })
+
+    const topTagsQuery = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: Schema.Struct({ tag: Schema.String, count: Schema.NumberFromString }),
+      execute: () => sql`select tag::text as tag, count::text as count from top_tags`,
+    })
+
     /** Posts ordered by popularity, with the viewer's votes when `userId` is given. */
     const top = Effect.fn('Posts.top')((userId: string | null) =>
       topQuery(userId).pipe(Effect.mapError(cause => new DatabaseError({ cause }))),
@@ -51,7 +102,63 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
         ),
     )
 
-    return { top, withComments }
+    const notOwned = (postId: string) =>
+      Option.match({
+        onNone: () => Effect.fail(new PostNotFound({ postId })),
+        onSome: ({ postId }: { readonly postId: string }) => Effect.succeed(postId),
+      })
+
+    /** Add a post. The author votes it up. Returns its id. */
+    const create = Effect.fn('Posts.create')(
+      (fields: { title: string; body: string; tags: ReadonlyArray<string>; userId: string }) =>
+        createQuery(fields).pipe(
+          Effect.mapError(cause => new DatabaseError({ cause })),
+          Effect.map(({ postId }) => postId),
+        ),
+    )
+
+    /** Change a post. Fails with PostNotFound unless `userId` wrote it. */
+    const update = Effect.fn('Posts.update')(
+      (fields: {
+        postId: string
+        title: string
+        body: string
+        tags: ReadonlyArray<string>
+        userId: string
+      }) =>
+        updateQuery(fields).pipe(
+          Effect.mapError(cause => new DatabaseError({ cause })),
+          Effect.flatMap(notOwned(fields.postId)),
+        ),
+    )
+
+    /** Delete a post with its comments. Fails with PostNotFound unless `userId` wrote it. */
+    const remove = Effect.fn('Posts.remove')((postId: string, userId: string) =>
+      removeQuery({ postId, userId }).pipe(
+        Effect.mapError(cause => new DatabaseError({ cause })),
+        Effect.flatMap(notOwned(postId)),
+      ),
+    )
+
+    /** The fields of the user's own post as the edit form shows them (tags comma-joined). */
+    const editable = Effect.fn('Posts.editable')((postId: string, userId: string) =>
+      editableQuery({ postId, userId }).pipe(
+        Effect.mapError(cause => new DatabaseError({ cause })),
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.fail(new PostNotFound({ postId })),
+            onSome: Effect.succeed,
+          }),
+        ),
+      ),
+    )
+
+    /** Tags by number of posts, most used first. */
+    const topTags = Effect.fn('Posts.topTags')(() =>
+      topTagsQuery().pipe(Effect.mapError(cause => new DatabaseError({ cause }))),
+    )
+
+    return { top, withComments, create, update, remove, editable, topTags }
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(PgLive))
