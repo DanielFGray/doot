@@ -7,8 +7,10 @@ import {
   DatabaseError,
   IncorrectPassword,
   InvalidCredentials,
+  InvalidEmail,
   UsernameTaken,
   hasPgCode,
+  hasPgConstraint,
 } from './errors.server'
 
 const UserId = Schema.Struct({ userId: Schema.NullOr(Schema.String) })
@@ -29,6 +31,12 @@ export const ProfilePatch = Schema.Struct({
 export type ProfilePatch = typeof ProfilePatch.Type
 
 const UNIQUE_VIOLATION = '23505'
+const CHECK_VIOLATION = '23514'
+/** The check on `user_emails.email`: the one definition of a valid email address. */
+const EMAIL_CHECK = 'user_emails_email_check'
+
+const isInvalidEmail = (cause: unknown) =>
+  hasPgCode(cause, CHECK_VIOLATION) && hasPgConstraint(cause, EMAIL_CHECK)
 // The codes `login` and `change_password` raise themselves.
 const LOCKED = 'LOCKD'
 const BAD_PASSWORD = 'CREDS'
@@ -85,7 +93,11 @@ export class Users extends Context.Service<Users>()('doot/server/users', {
     const register = Effect.fn('Users.register')(
       (fields: { username: string; password: string; email: string | null }) =>
         registerQuery(fields).pipe(
-          Effect.mapError(cause => new DatabaseError({ cause })),
+          Effect.mapError(cause =>
+            isInvalidEmail(cause)
+              ? new InvalidEmail({ email: fields.email ?? '' })
+              : new DatabaseError({ cause }),
+          ),
           // `register` returns null when the username exists.
           Effect.flatMap(({ userId }) =>
             userId === null

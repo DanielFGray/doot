@@ -7,6 +7,7 @@ import {
   AccountLocked,
   IncorrectPassword,
   InvalidCredentials,
+  InvalidEmail,
   UsernameTaken,
 } from './errors.server'
 
@@ -49,6 +50,18 @@ layer(TestLayer)('Users', it => {
         .register({ username: 'auth_bob', password: 'other-pass', email: null })
         .pipe(Effect.flip)
       assert.instanceOf(error, UsernameTaken)
+    }),
+  )
+
+  it.effect('reports an email the database refuses as InvalidEmail and creates no user', () =>
+    Effect.gen(function* () {
+      const users = yield* Users
+      const error = yield* users
+        .register({ username: 'auth_zed', password: 'secret-1', email: 'a@b' })
+        .pipe(Effect.flip)
+      assert.instanceOf(error, InvalidEmail)
+      // The failed register rolled back, so the username is still free.
+      yield* users.register({ username: 'auth_zed', password: 'secret-1', email: null })
     }),
   )
 

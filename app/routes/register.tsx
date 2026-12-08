@@ -7,7 +7,7 @@ import { run, safeRedirectPath } from '~/server/runtime.server'
 import { Sessions } from '~/server/sessions.server'
 import { Users } from '~/server/users.server'
 import { fieldErrorsOf } from '~/utils/formErrors'
-import { validateUser } from '~/utils/validators'
+import { INVALID_EMAIL_MESSAGE, validateUser } from '~/utils/validators'
 import type { Route } from './+types/register'
 
 type Fields = { username: string; email: string; password: string }
@@ -86,8 +86,16 @@ export async function action({ request, context }: Route.ActionArgs) {
       )
       const { setCookie } = yield* Sessions.use(sessions => sessions.create(userId))
       return setCookie
-    }).pipe(Effect.catchTag('UsernameTaken', () => Effect.succeed(null))),
+    }).pipe(
+      Effect.catchTags({
+        UsernameTaken: () => Effect.succeed(null),
+        InvalidEmail: () => Effect.succeed('invalid-email' as const),
+      }),
+    ),
   )
+  if (registered === 'invalid-email') {
+    return reply({ fieldErrors: { email: INVALID_EMAIL_MESSAGE }, fields }, 400)
+  }
   if (registered === null) {
     return reply({ fields, formError: 'Username or email already exists' }, 409)
   }
