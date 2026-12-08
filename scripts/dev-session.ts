@@ -1,5 +1,5 @@
 // Fakes a login for local development: inserts a session row for a user and prints the signed
-// cookie to send with it. Login itself is not ported yet.
+// cookie to send with it. For seeded users whose password is unknown; otherwise log in at /login.
 // usage: bun --env-file=.env scripts/dev-session.ts <username>
 //   curl -H "Cookie: $(bun --env-file=.env scripts/dev-session.ts alice)" localhost:5173/
 import { Effect, Layer, Schema } from 'effect'
@@ -13,16 +13,11 @@ if (!username) throw new Error('usage: dev-session.ts <username>')
 const program = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient
   const sessions = yield* Sessions
-  const rows = yield* sql.unsafe(
-    `insert into sessions (user_id, expires)
-     select user_id, now() + interval '30 days' from users where username = $1
-     returning session_id as "sessionId"`,
-    [username],
-  )
-  const [{ sessionId }] = yield* Schema.decodeUnknownEffect(
-    Schema.Tuple([Schema.Struct({ sessionId: Schema.String })]),
+  const rows = yield* sql.unsafe(`select user_id as "userId" from users where username = $1`, [username])
+  const [{ userId }] = yield* Schema.decodeUnknownEffect(
+    Schema.Tuple([Schema.Struct({ userId: Schema.String })]),
   )(rows)
-  const setCookie = yield* sessions.serializeSession(sessionId)
+  const { setCookie } = yield* sessions.create(userId)
   // Keep only name=value; the attributes are for browsers.
   return setCookie.split(';')[0]
 })

@@ -4,7 +4,7 @@
 // Rows for public.sessions are skipped: they are login tokens, stale by definition.
 // The load is one transaction; any error leaves the database untouched.
 import fs from 'node:fs'
-import pg from 'pg'
+import { SQL } from 'bun'
 
 const file = process.argv[2] ?? process.env.SEED_FILE ?? 'db/data_dump.sql'
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required')
@@ -27,30 +27,30 @@ function withoutSkippedTables(sql) {
   return kept.join('\n')
 }
 
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
-await client.connect()
+const quoteIdent = name => `"${name.replaceAll('"', '""')}"`
+
+const sql = new SQL(process.env.DATABASE_URL)
 try {
-  await client.query('begin')
-  await client.query(withoutSkippedTables(fs.readFileSync(file, 'utf8')))
-  // Identity sequences are not advanced by explicit inserts (OVERRIDING SYSTEM VALUE).
-  const { rows } = await client.query(`
-    select s.relname as seq, format('%I.%I', t.relnamespace::regnamespace, t.relname) as tbl, a.attname as col
-    from pg_depend d
-      join pg_class s on s.oid = d.objid and s.relkind = 'S'
-      join pg_class t on t.oid = d.refobjid
-      join pg_attribute a on a.attrelid = t.oid and a.attnum = d.refobjsubid
-    where d.deptype in ('a', 'i') and t.relnamespace = 'public'::regnamespace`)
-  for (const { seq, tbl, col } of rows) {
-    await client.query(
-      `select setval(format('%I.%I', 'public', $1::text), coalesce(max(${pg.escapeIdentifier(col)}), 1), max(${pg.escapeIdentifier(col)}) is not null) from ${tbl}`,
-      [seq],
-    )
-  }
-  await client.query('commit')
-  console.log(`seeded from ${file}; fixed ${rows.length} sequence(s)`)
-} catch (e) {
-  await client.query('rollback').catch(() => {})
-  throw e
+  const sequences = await sql.begin(async tx => {
+    await tx.unsafe(withoutSkippedTables(fs.readFileSync(file, 'utf8')))
+    // Identity sequences are not advanced by explicit inserts (OVERRIDING SYSTEM VALUE).
+    const rows = await tx.unsafe(`
+      select s.relname as seq, format('%I.%I', t.relnamespace::regnamespace, t.relname) as tbl, a.attname as col
+      from pg_depend d
+        join pg_class s on s.oid = d.objid and s.relkind = 'S'
+        join pg_class t on t.oid = d.refobjid
+        join pg_attribute a on a.attrelid = t.oid and a.attnum = d.refobjsubid
+      where d.deptype in ('a', 'i') and t.relnamespace = 'public'::regnamespace`)
+    for (const { seq, tbl, col } of rows) {
+      const c = quoteIdent(col)
+      await tx.unsafe(
+        `select setval(format('%I.%I', 'public', $1::text), coalesce(max(${c}), 1), max(${c}) is not null) from ${tbl}`,
+        [seq],
+      )
+    }
+    return rows.length
+  })
+  console.log(`seeded from ${file}; fixed ${sequences} sequence(s)`)
 } finally {
-  await client.end()
+  await sql.close()
 }

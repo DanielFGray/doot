@@ -28,9 +28,10 @@ pg_hashids extensions).
 
 5. `bun run dev`
 
-    Starts the development server on http://localhost:5173. To see the logged-in
-    view, fake a login with a seeded session: `curl -H "Cookie: $(bun --env-file=.env scripts/dev-session.ts <username>)" localhost:5173/`
-    (login is not ported yet). `bun run build && bun run start` serves the production build with Bun.
+    Starts the development server on http://localhost:5173.
+    Register at /register, or log in as a seeded user whose password you know. For a seeded
+    user whose password you do not know, mint a session cookie:
+    `curl -H "Cookie: $(bun --env-file=.env scripts/dev-session.ts <username>)" localhost:5173/`. `bun run build && bun run start` serves the production build with Bun.
 
 ## database
 
@@ -54,6 +55,3 @@ Schema changes use [graphile-migrate](https://github.com/graphile/migrate).
 `bun run verify` runs React Router typegen, `tsc --noEmit`, and the database
 integration tests (`ops dev db test -- scripts/test-db.sh`, which migrates the
 test database first).
-
-`app/legacy/` holds the routes and slonik data layer that are not ported yet;
-it is excluded from type checking and from the route config.

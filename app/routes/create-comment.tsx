@@ -1,25 +1,29 @@
-import { type ActionArgs, json } from '@remix-run/node'
-import { requireUser } from '~/legacy/session.server'
-import { Comments } from '~/legacy/db.server'
+import { Schema } from 'effect'
+import { data } from 'react-router'
+import { Comments } from '~/server/comments.server'
+import { readForm } from '~/server/forms.server'
+import { requireUser, run } from '~/server/runtime.server'
+import type { Route } from './+types/create-comment'
 
-export async function action({ request }: ActionArgs) {
-  const { userId } = await requireUser(request)
-  const formData = await request.formData()
-  const body = formData.get('body')
-  const postId = formData.get('postId')
-  const parentId = formData.get('parentId')
+const CommentForm = Schema.Struct({
+  body: Schema.String,
+  postId: Schema.String,
+  parentId: Schema.optionalKey(Schema.String),
+})
 
-  if (typeof body !== 'string' || typeof postId !== 'string') {
-    return json({ formErrors: ['invalid body type'] }, { status: 400 })
-  }
-
-  if (parentId !== null && typeof parentId !== 'string') {
-    return json({ formErrors: ['invalid parent id'] }, { status: 400 })
-  }
-
+export async function action({ request, context }: Route.ActionArgs) {
+  const user = requireUser(context, request)
+  const form = await readForm(request, CommentForm)
+  if (form._tag === 'None') return data({ formError: 'invalid comment' }, { status: 400 })
+  const { body, postId, parentId } = form.value
   if (body.length < 1) {
-    return json({ fieldError: { body: 'please enter a comment' } }, { status: 400 })
+    return data({ fieldError: { body: 'please enter a comment' } }, { status: 400 })
   }
-  const comment_id = await Comments.create({ postId, body, userId, parentId })
-  return json(comment_id)
+  const commentId = await run(
+    context,
+    Comments.use(comments =>
+      comments.create({ postId, body, userId: user.userId, parentId: parentId || null }),
+    ),
+  )
+  return { commentId }
 }

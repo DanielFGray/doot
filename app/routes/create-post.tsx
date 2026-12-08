@@ -1,33 +1,22 @@
+import { Schema } from 'effect'
 import { useState } from 'react'
-import {
-  Form,
-  useLoaderData,
-  useActionData,
-} from '@remix-run/react'
-import {
-  redirect,
-  json,
-  type ActionArgs,
-  type LoaderArgs,
-} from '@remix-run/node'
+import { Form, data, redirect } from 'react-router'
 import { CreatePostForm } from '~/components/CreatePost'
 import { Button } from '~/components/Forms'
 import { Layout } from '~/components/Layout'
-import { Posts } from '~/legacy/db.server'
-import { getUser } from '~/legacy/session.server'
+import { readForm } from '~/server/forms.server'
+import { Posts } from '~/server/posts.server'
+import { requireUser, run } from '~/server/runtime.server'
 import { validatePost, normalizePostTags } from '~/utils/validators'
+import type { Route } from './+types/create-post'
 
 type Fields = { title?: string; body?: string; tags?: string }
 
-export async function loader({ request }: LoaderArgs) {
-  const user = await getUser(request)
-  if (!user) throw redirect('/login?redirectTo=/')
-  return json({ user })
+export function loader({ context, request }: Route.LoaderArgs) {
+  return { user: requireUser(context, request) }
 }
 
-export default function CreatePostPage() {
-  const { user } = useLoaderData<typeof loader>()
-  const actionData = useActionData<typeof action>()
+export default function CreatePostPage({ loaderData: { user }, actionData }: Route.ComponentProps) {
   const [stateErrors, setFieldErrors] = useState<undefined | Fields>(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined)
   const fieldErrors = { ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}), ...stateErrors }
   return (
@@ -38,7 +27,7 @@ export default function CreatePostPage() {
         onSubmit={ev => {
           const { title, body, tags } = Object.fromEntries(new FormData(ev.currentTarget))
           if (typeof title !== 'string' || typeof body !== 'string' || typeof tags !== 'string') {
-            return json({ formError: 'Form not submitted correctly.' })
+            return
           }
           const tagList = normalizePostTags(tags)
           const fieldErrors = validatePost({ title, body, tags: tagList })
@@ -60,30 +49,25 @@ export default function CreatePostPage() {
   )
 }
 
-export async function action({ request }: ActionArgs) {
-  const user = await getUser(request)
+const PostForm = Schema.Struct({
+  title: Schema.String,
+  body: Schema.String,
+  tags: Schema.optionalKey(Schema.String),
+})
 
-  if (!user) throw json({ message: 'You must be logged in to create a new post' })
-  const form = await request.formData()
-  const title = form.get('title')
-  const body = form.get('body')
-  const tagstr = form.get('tags') || ''
-  if (typeof title !== 'string' || typeof body !== 'string' || typeof tagstr !== 'string') {
-    return json({ formError: 'Form not submitted correctly.' })
+export async function action({ request, context }: Route.ActionArgs) {
+  const user = requireUser(context, request)
+  const form = await readForm(request, PostForm)
+  if (form._tag === 'None') return data({ formError: 'Form not submitted correctly.' }, { status: 400 })
+  const { title, body } = form.value
+  const tags = normalizePostTags(form.value.tags)
+  const fieldErrors = validatePost({ title, body, tags })
+  if (Object.values(fieldErrors).some(Boolean)) {
+    return data({ fieldErrors, fields: { title, body, tags } }, { status: 400 })
   }
-
-  const tags = normalizePostTags(tagstr)
-  const fields = { title, body, tags }
-  const fieldErrors = validatePost(fields)
-  const hasError = Object.values(fieldErrors).some(Boolean)
-  if (hasError) return json({ fieldErrors, fields })
-
-  try {
-    const post = await Posts.create({ userId: user.userId, title, body, tags })
-    if (!post) throw json({ formError: 'Something went wrong.' }, 500)
-    return redirect(`/p/${post.postId}`)
-  } catch (e) {
-    console.error(e)
-    return json({ formError: 'Something went wrong.' })
-  }
+  const postId = await run(
+    context,
+    Posts.use(posts => posts.create({ title, body, tags, userId: user.userId })),
+  )
+  return redirect(`/p/${postId}`)
 }

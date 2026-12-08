@@ -1,34 +1,31 @@
+import { Effect, Schema } from 'effect'
 import { useState } from 'react'
-import {
-  Form,
-  useLoaderData,
-  useActionData,
-} from '@remix-run/react'
-import {
-  json,
-  redirect,
-  type ActionArgs,
-  type LoaderArgs,
-} from '@remix-run/node'
+import { Form, data, redirect } from 'react-router'
 import { CreatePostForm } from '~/components/CreatePost'
 import { Button } from '~/components/Forms'
 import { Layout } from '~/components/Layout'
-import { Posts } from '~/legacy/db.server'
-import { requireUser } from '~/legacy/session.server'
+import { readForm } from '~/server/forms.server'
+import { Posts } from '~/server/posts.server'
+import { requireUser, run } from '~/server/runtime.server'
 import { validatePost, normalizePostTags } from '~/utils/validators'
+import type { Route } from './+types/edit-post'
 
-export async function loader({ request }: LoaderArgs) {
-  const user = await requireUser(request, '/login?redirectTo=/')
-  const { searchParams } = new URL(request.url)
-  const id = searchParams.get('id')
-  if (typeof id !== 'string') throw json({ user })
-  const post = await Posts.rawData(id, user)
-  return json({ user, post })
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const user = requireUser(context, request)
+  const id = new URL(request.url).searchParams.get('id')
+  // Someone else's or an unknown post renders as "post not found".
+  const post = id
+    ? await run(
+        context,
+        Posts.use(posts => posts.editable(id, user.userId)).pipe(
+          Effect.catchTag('PostNotFound', () => Effect.succeed(null)),
+        ),
+      )
+    : null
+  return { user, post }
 }
 
-export default function CreatePostPage() {
-  const { user, post } = useLoaderData<typeof loader>()
-  const actionData = useActionData<typeof action>()
+export default function EditPostPage({ loaderData: { user, post }, actionData }: Route.ComponentProps) {
   const [stateErrors, setFieldErrors] = useState(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined)
   const fieldErrors = { ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}), ...stateErrors }
   return (
@@ -43,7 +40,7 @@ export default function CreatePostPage() {
           onSubmit={ev => {
             const { title, body, tags } = Object.fromEntries(new FormData(ev.currentTarget))
             if (typeof title !== 'string' || typeof body !== 'string' || typeof tags !== 'string')
-              throw json({ formError: 'Form not submitted correctly.' })
+              return
             const tagList = normalizePostTags(tags)
             const fields = { title, body, tags: tagList }
             const fieldErrors = validatePost(fields)
@@ -60,40 +57,33 @@ export default function CreatePostPage() {
               Update Post
             </Button>
           </div>
-          <input type="hidden" name="id" value={post?.postId} />
+          <input type="hidden" name="id" value={post.postId} />
         </Form>
       )}
     </Layout>
   )
 }
 
-export async function action({ request }: ActionArgs) {
-  const form = await request.formData()
-  const id = form.get('id')
-  const title = form.get('title')
-  const body = form.get('body')
-  const tags = form.get('tags')
-  if (
-    typeof id !== 'string' ||
-    typeof title !== 'string' ||
-    typeof body !== 'string' ||
-    typeof tags !== 'string'
-  ) {
-    return json({ formError: 'Form not submitted correctly.' })
-  }
-  const user = await requireUser(request, `/edit-post?id=${id}`)
-  const tagList = normalizePostTags(tags)
+const EditPostForm = Schema.Struct({
+  id: Schema.String,
+  title: Schema.String,
+  body: Schema.String,
+  tags: Schema.String,
+})
 
-  const fields = { title, body, tags: tagList }
-  const fieldErrors = validatePost(fields)
-  const hasError = Object.values(fieldErrors).some(Boolean)
-  if (hasError) return json({ fieldErrors, fields })
-
-  try {
-    await Posts.update({ postId: id, title, body, tags: tagList, userId: user.userId })
-    return redirect(`/p/${id}`)
-  } catch (e) {
-    console.log(e)
-    throw json({ formError: 'Something went wrong.' }, 400)
+export async function action({ request, context }: Route.ActionArgs) {
+  const user = requireUser(context, request)
+  const form = await readForm(request, EditPostForm)
+  if (form._tag === 'None') return data({ formError: 'Form not submitted correctly.' }, { status: 400 })
+  const { id, title, body } = form.value
+  const tags = normalizePostTags(form.value.tags)
+  const fieldErrors = validatePost({ title, body, tags })
+  if (Object.values(fieldErrors).some(Boolean)) {
+    return data({ fieldErrors, fields: { title, body, tags } }, { status: 400 })
   }
+  await run(
+    context,
+    Posts.use(posts => posts.update({ postId: id, title, body, tags, userId: user.userId })),
+  )
+  return redirect(`/p/${id}`)
 }

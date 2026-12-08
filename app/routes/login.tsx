@@ -1,12 +1,14 @@
-import { Form, useActionData, useSearchParams } from '@remix-run/react'
-import { type ActionArgs, json } from '@remix-run/node'
+import { Effect, Schema } from 'effect'
+import { Form, data, redirect, useSearchParams } from 'react-router'
 import { Layout } from '~/components/Layout'
 import { Input, Button } from '~/components/Forms'
-import { createUserSession } from '~/legacy/session.server'
-import { Users } from '~/legacy/db.server'
+import { readForm } from '~/server/forms.server'
+import { run, safeRedirectPath } from '~/server/runtime.server'
+import { Sessions } from '~/server/sessions.server'
+import { Users } from '~/server/users.server'
+import type { Route } from './+types/login'
 
-export default function Login() {
-  const actionData = useActionData<typeof action>()
+export default function Login({ actionData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams()
   return (
     <Layout user={null}>
@@ -77,35 +79,37 @@ export default function Login() {
   )
 }
 
-export async function action({ request }: ActionArgs) {
-  const form = await request.formData()
-  const username = form.get('username')
-  const password = form.get('password')
-  const redirectTo = form.get('redirectTo') || '/'
-  if (
-    typeof username !== 'string' ||
-    typeof password !== 'string' ||
-    typeof redirectTo !== 'string'
-  ) {
-    return json({ formError: 'Form not submitted correctly.' }, 400)
-  }
+const LoginForm = Schema.Struct({
+  username: Schema.String,
+  password: Schema.String,
+  redirectTo: Schema.optionalKey(Schema.String),
+})
 
-  const fields = { username, password }
-
-  try {
-    const user = await Users.login({ username, password })
-    if (!user?.userId) return json({ fields, formError: 'Invalid credentials' }, { status: 401 })
-    return createUserSession(user.userId, redirectTo)
-  } catch (e) {
-    if ('code' in e && e.code == 'LOCKD')
-      return json(
-        {
-          fields,
-          formError: 'User account locked - too many login attempts. Try again after 5 minutes.',
-        },
-        400,
-      )
-    console.error(e)
-    throw json(null, 500)
+export async function action({ request, context }: Route.ActionArgs) {
+  const form = await readForm(request, LoginForm)
+  if (form._tag === 'None') {
+    return data({ formError: 'Form not submitted correctly.' }, { status: 400 })
   }
+  const { username, password } = form.value
+  const login = await run(
+    context,
+    Effect.gen(function* () {
+      const userId = yield* Users.use(users => users.login({ username, password }))
+      const { setCookie } = yield* Sessions.use(sessions => sessions.create(userId))
+      return { cookie: setCookie }
+    }).pipe(
+      Effect.catchTags({
+        InvalidCredentials: () => Effect.succeed({ formError: 'Invalid credentials', status: 401 }),
+        AccountLocked: () =>
+          Effect.succeed({
+            formError: 'User account locked - too many login attempts. Try again after 5 minutes.',
+            status: 400,
+          }),
+      }),
+    ),
+  )
+  if ('formError' in login) return data({ formError: login.formError }, { status: login.status })
+  return redirect(safeRedirectPath(form.value.redirectTo), {
+    headers: { 'Set-Cookie': login.cookie },
+  })
 }

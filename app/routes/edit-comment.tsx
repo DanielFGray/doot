@@ -1,22 +1,23 @@
-import { type ActionArgs, json } from '@remix-run/node'
-import { Comments } from '~/legacy/db.server'
-import { requireUser } from '~/legacy/session.server'
+import { Effect, Schema } from 'effect'
+import { data } from 'react-router'
+import { Comments } from '~/server/comments.server'
+import { readForm } from '~/server/forms.server'
+import { requireUser, run } from '~/server/runtime.server'
+import type { Route } from './+types/edit-comment'
 
-export async function action({ request }: ActionArgs) {
-  const { userId } = await requireUser(request)
-  const form = await request.formData()
-  const id = form.get('id')
-  const body = form.get('body')
-
-  if (typeof id !== 'string' || typeof body !== 'string') {
-    return json({ body: 'Invalid request' }, 400)
-  }
-
-  try {
-    const result = await Comments.update({ body, userId, commentId: id })
-    return result
-  } catch (e) {
-    console.error(e)
-    return json({ body: 'Internal server error' }, 500)
-  }
+export async function action({ request, context }: Route.ActionArgs) {
+  const user = requireUser(context, request)
+  const form = await readForm(request, Schema.Struct({ id: Schema.String, body: Schema.String }))
+  if (form._tag === 'None') return data({ body: 'Invalid request' }, { status: 400 })
+  return run(
+    context,
+    Comments.use(comments =>
+      comments.update({ commentId: form.value.id, userId: user.userId, body: form.value.body }),
+    ).pipe(
+      Effect.map(commentId => ({ commentId })),
+      Effect.catchTag('CommentNotFound', () =>
+        Effect.succeed(data({ body: 'Comment not found' }, { status: 404 })),
+      ),
+    ),
+  )
 }

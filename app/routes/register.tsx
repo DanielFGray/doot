@@ -1,28 +1,27 @@
-import { Form, useActionData, useSearchParams } from '@remix-run/react'
-import { type ActionArgs, json } from '@remix-run/node'
+import { Effect, Schema } from 'effect'
 import { useState } from 'react'
+import { Form, data, redirect, useSearchParams } from 'react-router'
 import { Layout } from '~/components/Layout'
 import { Input, Button } from '~/components/Forms'
-import { createUserSession } from '~/legacy/session.server'
+import { readForm } from '~/server/forms.server'
+import { run, safeRedirectPath } from '~/server/runtime.server'
+import { Sessions } from '~/server/sessions.server'
+import { Users } from '~/server/users.server'
 import { validateUser } from '~/utils/validators'
-import { Users } from '~/legacy/db.server'
+import type { Route } from './+types/register'
 
-type ActionData = {
-  formError?: string
-  fieldErrors?: {
-    username: string | undefined
-    password: string | undefined
-    email: string | undefined
-  }
-  fields?: {
-    username: string
-    password: string
-    email: string
-  }
+type Fields = { username: string; email: string; password: string }
+
+/** What the action reports back to the form. */
+type RegisterResult = {
+  readonly formError?: string
+  readonly fieldErrors?: Partial<Record<keyof Fields, string>>
+  readonly fields?: Fields
 }
 
-export default function Register() {
-  const actionData = useActionData<ActionData>()
+const reply = (result: RegisterResult, status: number) => data(result, { status })
+
+export default function Register({ actionData }: Route.ComponentProps) {
   const [password, setPassword] = useState(actionData?.fields?.password ?? '')
   const [searchParams] = useSearchParams()
   return (
@@ -132,37 +131,34 @@ export default function Register() {
   )
 }
 
-export async function action({ request }: ActionArgs) {
-  const form = await request.formData()
-  const username = form.get('username')
-  const password = form.get('password')
-  const email = form.get('email')
-  const redirectTo = form.get('redirectTo') || '/'
-  if (
-    typeof email !== 'string' ||
-    typeof username !== 'string' ||
-    typeof redirectTo !== 'string' ||
-    typeof password !== 'string'
-  ) {
-    return json({
-      formError: 'Form not submitted correctly.',
-    })
-  }
+const RegisterForm = Schema.Struct({
+  username: Schema.String,
+  email: Schema.String,
+  password: Schema.String,
+  redirectTo: Schema.optionalKey(Schema.String),
+})
+
+export async function action({ request, context }: Route.ActionArgs) {
+  const form = await readForm(request, RegisterForm)
+  if (form._tag === 'None') return reply({ formError: 'Form not submitted correctly.' }, 400)
+  const { username, email, password, redirectTo } = form.value
 
   const fields = { username, email, password }
   const fieldErrors = validateUser(fields)
-  const hasErrors = Object.values(fieldErrors).some(Boolean)
-  if (hasErrors) return json({ fieldErrors, fields })
+  if (Object.values(fieldErrors).some(Boolean)) return reply({ fieldErrors, fields }, 400)
 
-  const user = await Users.register({ username, password, email: email || null })
-  if (!user) {
-    return json(
-      {
-        fields,
-        formError: 'Username or email already exists',
-      },
-      409,
-    )
+  const registered = await run(
+    context,
+    Effect.gen(function* () {
+      const userId = yield* Users.use(users =>
+        users.register({ username, password, email: email || null }),
+      )
+      const { setCookie } = yield* Sessions.use(sessions => sessions.create(userId))
+      return setCookie
+    }).pipe(Effect.catchTag('UsernameTaken', () => Effect.succeed(null))),
+  )
+  if (registered === null) {
+    return reply({ fields, formError: 'Username or email already exists' }, 409)
   }
-  return createUserSession(user, redirectTo)
+  return redirect(safeRedirectPath(redirectTo), { headers: { 'Set-Cookie': registered } })
 }

@@ -4,7 +4,7 @@
     "**/*.tsx",
     ".react-router/types/**/*"
   ],
-  "exclude": ["node_modules", "build", "app/legacy"],
+  "exclude": ["node_modules", "build"],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "types": ["bun", "vite/client", "node"],

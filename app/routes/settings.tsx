@@ -1,50 +1,37 @@
-import {
-  Form,
-  useActionData,
-  useLoaderData,
-  useSearchParams,
-} from '@remix-run/react'
-import {
-  json,
-  redirect,
-  type ActionArgs,
-  type LoaderArgs,
-  type SerializeFrom,
-} from '@remix-run/node'
+import { Effect, Schema } from 'effect'
+import { Form, data, redirect, useSearchParams } from 'react-router'
+import { PlusCircleIcon } from '@heroicons/react/solid'
 import { Button, Input } from '~/components/Forms'
 import { Layout } from '~/components/Layout'
-import { getUserSession, requireUser } from '~/legacy/session.server'
-import { Users } from '~/legacy/db.server'
-import { PlusCircleIcon } from '@heroicons/react/solid'
+import { readForm } from '~/server/forms.server'
+import { requireSession, run } from '~/server/runtime.server'
+import { Users, type ProfilePatch } from '~/server/users.server'
+import type { Route } from './+types/settings'
 
-interface Fields {
-  username: string
-  avatar: string
-  email: string
-  oldPassword: string
-  newPassword: string
-  confirmPassword: string
+type Fields = Partial<
+  Record<'username' | 'avatar' | 'email' | 'oldPassword' | 'newPassword' | 'confirmPassword', string>
+>
+
+/** What the action reports back to the form. */
+type SettingsResult = {
+  readonly formErrors?: ReadonlyArray<string>
+  readonly fieldErrors?: Fields
+  readonly fields?: Fields
+  readonly messages?: ReadonlyArray<string>
 }
 
-type ActionData =
-  | undefined
-  | Partial<{
-    formErrors: Array<string>
-    fields: Partial<Fields>
-    fieldErrors: Partial<Fields>
-    messages: Array<string>
-  }>
+const reply = (result: SettingsResult, status = 200) => data(result, { status })
 
-export async function loader({ request }: LoaderArgs) {
-  const user = await requireUser(request, '/login?redirectTo=/settings')
-
-  const emails = await Users.emails(user.userId)
-  return json({ user: { emails, ...user } })
+export async function loader({ request, context }: Route.LoaderArgs) {
+  const { user } = requireSession(context, request)
+  const emails = await run(
+    context,
+    Users.use(users => users.emails(user.userId)),
+  )
+  return { user: { emails, ...user } }
 }
 
-export default function SettingsPage() {
-  const { user } = useLoaderData<typeof loader>()
-  const actionData = useActionData<ActionData>()
+export default function SettingsPage({ loaderData: { user }, actionData }: Route.ComponentProps) {
   return (
     <Layout user={user}>
       <Form
@@ -92,7 +79,7 @@ function AccountSetings({
     username: string
     avatarUrl: string | null
   }
-  actionData: ActionData
+  actionData: SettingsResult | undefined
 }) {
   return (
     <fieldset className="space-y-8 divide-y divide-gray-300 px-8 dark:divide-gray-900">
@@ -157,8 +144,8 @@ function EmailSettings({
   emails,
   actionData,
 }: {
-  emails: SerializeFrom<typeof loader>['user']['emails']
-  actionData: ActionData
+  emails: ReadonlyArray<{ email: string; isVerified: boolean; isPrimary: boolean }>
+  actionData: SettingsResult | undefined
 }) {
   const [searchParams] = useSearchParams()
   const action = searchParams.get('action')
@@ -213,7 +200,7 @@ function EmailSettings({
   )
 }
 
-function SecuritySettings({ actionData }: { actionData: ActionData }) {
+function SecuritySettings({ actionData }: { actionData: SettingsResult | undefined }) {
   return (
     <fieldset className="space-y-8 divide-y divide-gray-300 px-8 dark:divide-gray-900">
       <legend>
@@ -297,62 +284,56 @@ function SecuritySettings({ actionData }: { actionData: ActionData }) {
   )
 }
 
-export async function action({ request }: ActionArgs) {
-  const user = await requireUser(request, '/login?redirectTo=/settings')
-  const session = await getUserSession(request)
+// Blank fields arrive as empty strings; the form treats them as "not changed".
+const SettingsForm = Schema.Struct({
+  type: Schema.optionalKey(Schema.String),
+  username: Schema.optionalKey(Schema.String),
+  avatar: Schema.optionalKey(Schema.String),
+  'old-password': Schema.optionalKey(Schema.String),
+  'new-password': Schema.optionalKey(Schema.String),
+  'confirm-password': Schema.optionalKey(Schema.String),
+})
 
-  const form = await request.formData()
-
-  switch (form.get('type')) {
-    case 'add_new_email': {
-      throw redirect('/settings?action=show_add_email')
-    }
-    // case 'set_primary': {
-    //   const email = form.get('email')
-    //   break
-    // }
-    // case 'set_verified': {
-    //   const email = form.get('email')
-    //   break
-    // }
+export async function action({ request, context }: Route.ActionArgs) {
+  const { user, sessionId } = requireSession(context, request)
+  const form = await readForm(request, SettingsForm)
+  if (form._tag === 'None') {
+    return reply({ formErrors: ['Form not submitted correctly.'] }, 400)
   }
+  const fields = form.value
+  if (fields.type === 'add_new_email') throw redirect('/settings?action=show_add_email')
 
-  const username = form.get('username') || undefined
-  const avatarUrl = form.get('avatar') || undefined
-  const newEmail = form.get('new-email') || undefined
-  const oldPassword = form.get('old-password') || undefined
-  const newPassword = form.get('new-password') || undefined
-  const confirmPassword = form.get('confirm-password') || undefined
-  if (
-    username instanceof File ||
-    avatarUrl instanceof File ||
-    newEmail instanceof File ||
-    oldPassword instanceof File ||
-    newPassword instanceof File ||
-    confirmPassword instanceof File
-  ) {
-    throw json({ formErrors: ['Form not submitted correctly.'] })
-  }
-
+  const username = fields.username || undefined
+  const avatarUrl = fields.avatar || undefined
+  const oldPassword = fields['old-password'] || undefined
+  const newPassword = fields['new-password'] || undefined
   if (newPassword) {
-    if (!oldPassword) throw json({ fieldErrors: { oldPassword: 'Please enter your old password.' } })
-    if (newPassword !== confirmPassword) throw json({ fieldErrors: { confirmPassword: 'Passwords do not match.' } })
+    if (!oldPassword) {
+      return reply({ fieldErrors: { oldPassword: 'Please enter your old password.' } }, 400)
+    }
+    if (newPassword !== fields['confirm-password']) {
+      return reply({ fieldErrors: { confirmPassword: 'Passwords do not match.' } }, 400)
+    }
   }
 
-  const fields = {
+  const patch: ProfilePatch = {
     username: username !== user.username ? username : undefined,
     avatarUrl: avatarUrl !== user.avatarUrl ? avatarUrl : undefined,
-    newEmail,
-    oldPassword,
+    oldPassword: newPassword ? oldPassword : undefined,
     newPassword,
-    confirmPassword,
   }
-  if (!Object.values(fields).some(Boolean)) return json({ formErrors: ['Nothing to update.'] })
-  try {
-    const messages = await Users.updateProfile(user.userId, fields, session.id)
-    return json({ fields, messages: messages?.result })
-  } catch (e) {
-    if (e?.code === 'CREDS') throw json({ fieldErrors: { oldPassword: 'Incorrect password.' } })
-    throw e
-  }
+  if (!Object.values(patch).some(Boolean)) return reply({ formErrors: ['Nothing to update.'] })
+
+  return run(
+    context,
+    Users.use(users => users.updateProfile(user.userId, patch, sessionId)).pipe(
+      Effect.map(messages => reply({ messages })),
+      Effect.catchTags({
+        IncorrectPassword: () =>
+          Effect.succeed(reply({ fieldErrors: { oldPassword: 'Incorrect password.' } }, 400)),
+        UsernameTaken: () =>
+          Effect.succeed(reply({ fieldErrors: { username: 'Username is taken.' } }, 409)),
+      }),
+    ),
+  )
 }

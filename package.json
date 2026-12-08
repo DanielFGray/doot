@@ -26,14 +26,11 @@
     "effect": "4.2.1",
     "inquirer": "^9.1.4",
     "isbot": "5",
-    "pg": "^8.7.3",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router": "8",
     "s-ago": "^2.2.0",
-    "simple-markdown": "^0.7.3",
-    "slonik": "^27",
-    "slonik-interceptor-preset": "^1.2.10"
+    "simple-markdown": "^0.7.3"
   },
   "devDependencies": {
     "@danielfgray/tw-heropatterns": "^0.1.6",
@@ -47,7 +44,6 @@
     "@types/bun": "^1.4.5",
     "@types/inquirer": "^9.0.3",
     "@types/node": "22",
-    "@types/pg": "^8.6.5",
     "@types/react": "19",
     "@types/react-dom": "19",
     "@typescript-eslint/eslint-plugin": "^5.26.0",

@@ -1,20 +1,24 @@
-import { type ActionArgs, type LoaderArgs, redirect } from '@remix-run/node'
-import { useLoaderData } from '@remix-run/react'
+import { redirect } from 'react-router'
 import { Layout } from '~/components/Layout'
-import { getUser, logout } from '~/legacy/session.server'
+import { getUser, run } from '~/server/runtime.server'
+import { Sessions } from '~/server/sessions.server'
+import type { Route } from './+types/logout'
 
-export async function action({ request }: ActionArgs) {
-  return logout(request)
+export async function action({ request, context }: Route.ActionArgs) {
+  const cookie = await run(
+    context,
+    Sessions.use(sessions => sessions.destroy(request.headers.get('Cookie'))),
+  )
+  return redirect('/', { headers: { 'Set-Cookie': cookie } })
 }
 
-export async function loader({ request }: LoaderArgs) {
-  const user = await getUser(request)
+export function loader({ context }: Route.LoaderArgs) {
+  const user = getUser(context)
   if (!user) throw redirect('/')
   return { user }
 }
 
-export default function Logout() {
-  const { user } = useLoaderData<typeof loader>()
+export default function Logout({ loaderData: { user } }: Route.ComponentProps) {
   return (
     <Layout user={user}>
       <div className="mx-auto max-w-md rounded-lg px-4 py-5 text-center bg-gray-50 shadow-xl dark:bg-gray-800 sm:p-6">
