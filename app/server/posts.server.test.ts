@@ -101,4 +101,47 @@ layer(TestLayer)('Posts', it => {
       assert.deepStrictEqual(yield* posts.related(solo), [])
     }),
   )
+
+  it.effect('finds tags by prefix, any case, wildcards taken literally', () =>
+    Effect.gen(function* () {
+      const { userId } = yield* Fixture
+      const posts = yield* Posts
+      const tags = ['zebrafish', 'zebra_x', 'zinnia']
+      yield* posts.create({ title: 'Fish', body: 'in a tank', tags, userId })
+      yield* posts.create({ title: 'More fish', body: 'in a lake', tags: ['zebrafish'], userId })
+
+      assert.deepStrictEqual(yield* posts.searchTags('ZEBRA'), [
+        { tag: 'zebrafish', count: 2 },
+        { tag: 'zebra_x', count: 1 },
+      ])
+      assert.deepStrictEqual(yield* posts.searchTags('zebra_'), [{ tag: 'zebra_x', count: 1 }])
+      assert.deepStrictEqual(yield* posts.searchTags('zebra%'), [])
+      assert.deepStrictEqual(yield* posts.searchTags('zin'), [{ tag: 'zinnia', count: 1 }])
+      assert.deepStrictEqual(yield* posts.searchTags('nosuchtag'), [])
+    }),
+  )
+
+  it.effect('finds a tag a post gains when it is edited', () =>
+    Effect.gen(function* () {
+      const { userId } = yield* Fixture
+      const posts = yield* Posts
+      const postId = yield* posts.create({
+        title: 'Edited',
+        body: 'body',
+        tags: ['quokka'],
+        userId,
+      })
+      yield* posts.update({
+        postId,
+        title: 'Edited',
+        body: 'body',
+        tags: ['quokka', 'quail'],
+        userId,
+      })
+      assert.deepStrictEqual(
+        (yield* posts.searchTags('qu')).map(t => t.tag),
+        ['quail', 'quokka'],
+      )
+    }),
+  )
 })

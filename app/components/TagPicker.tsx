@@ -42,7 +42,7 @@ type TagCount = { tag: string; count: number }
 
 /**
  * Chosen tags as removable chips (Backspace or Delete on a focused chip removes it), and a
- * combo box that adds more: pick a popular tag from `/api/tags`, or type a new one and press
+ * combo box that adds more: pick a suggested tag from `/api/tags` (the popular ones, then those starting with the typed text), or type a new one and press
  * Enter or comma. The chips submit as one comma-separated `tags` field, which is what the
  * post actions read. `errors` is the form's server field errors; the `tags` entry shows until
  * the tag list changes.
@@ -57,7 +57,7 @@ export function TagPicker({
   const [tags, setTags] = useState<readonly string[]>(defaultValue)
   const [query, setQuery] = useState('')
   const [dismissedFor, setDismissedFor] = useState<unknown>(null)
-  const popular = usePopularTags()
+  const popular = useTagSuggestions(query)
   const { root, label, chips, chip, remove, input, popover, option, count, hint, error } = picker()
   const serverError = errors?.tags && dismissedFor !== errors ? errors.tags : undefined
 
@@ -155,18 +155,34 @@ function AddOnEnter({ add, children }: { add: (value: string) => void; children:
   )
 }
 
-function usePopularTags() {
+const SUGGESTION_DEBOUNCE_MS = 200
+
+/**
+ * Tags from `/api/tags` that start with what the user typed (all popular tags when empty).
+ * Waits for a pause in typing, and drops a request that a newer one replaces. Keeps the last
+ * answer on screen while the next one loads.
+ */
+function useTagSuggestions(input: string) {
   const [rows, setRows] = useState<TagCount[]>([])
+  const prefix = input.trim()
   useEffect(() => {
     const ctrl = new AbortController()
-    fetch('/api/tags', { signal: ctrl.signal })
-      .then(res => res.json())
-      .then((data: unknown) => {
-        if (Array.isArray(data)) setRows(data.filter(isTagCount))
-      })
-      .catch(() => {})
-    return () => ctrl.abort()
-  }, [])
+    const timer = setTimeout(
+      () => {
+        fetch(`/api/tags?${new URLSearchParams({ q: prefix })}`, { signal: ctrl.signal })
+          .then(res => res.json())
+          .then((data: unknown) => {
+            if (Array.isArray(data)) setRows(data.filter(isTagCount))
+          })
+          .catch(() => {})
+      },
+      prefix === '' ? 0 : SUGGESTION_DEBOUNCE_MS,
+    )
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [prefix])
   return rows
 }
 
