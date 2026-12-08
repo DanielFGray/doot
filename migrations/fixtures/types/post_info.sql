@@ -10,5 +10,6 @@ create type post_info as (
   "createdAt" timestamptz,
   "updatedAt" timestamptz,
   popularity float,
-  "currentUserVoted" vote_type
+  "currentUserVoted" vote_type,
+  saved boolean
 );

@@ -14,10 +14,12 @@ create or replace function comment_tree(
     c.updated_at,
     popularity,
     cv.vote,
+    s.user_id is not null as saved,
     children
   from posts_comments c
     left join users u using(user_id)
-    left join comments_votes cv on cv.comment_id = c.comment_id and requested_by = cv.user_id,
+    left join comments_votes cv on cv.comment_id = c.comment_id and requested_by = cv.user_id
+    left join comments_saves s on s.comment_id = c.comment_id and requested_by = s.user_id,
     lateral (
       select
         coalesce(sum(case vote

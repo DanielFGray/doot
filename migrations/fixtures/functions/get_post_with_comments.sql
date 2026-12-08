@@ -12,12 +12,14 @@ create or replace function get_post_with_comments(
     p.created_at,
     p.updated_at,
     pv.vote,
+    s.user_id is not null as saved,
     comment_count,
     comments
   from
     posts p
     left join users u using (user_id)
-    left join posts_votes pv on pv.post_id = p.post_id and requested_by = pv.user_id,
+    left join posts_votes pv on pv.post_id = p.post_id and requested_by = pv.user_id
+    left join posts_saves s on s.post_id = p.post_id and requested_by = s.user_id,
     lateral score_post(p.post_id) as score,
     lateral comment_count(p.post_id),
     lateral (

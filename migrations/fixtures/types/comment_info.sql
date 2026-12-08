@@ -10,5 +10,6 @@ create type comment_info as (
   "updatedAt" timestamptz,
   popularity float,
   "currentUserVoted" vote_type,
+  saved boolean,
   children json
 );

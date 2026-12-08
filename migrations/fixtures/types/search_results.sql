@@ -11,5 +11,6 @@ create type search_results as (
   "updatedAt" timestamptz,
   popularity float,
   "currentUserVoted" vote_type,
+  saved boolean,
   rank float
 );

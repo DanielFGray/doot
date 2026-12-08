@@ -14,10 +14,12 @@ create or replace function search_posts(
     p.updated_at,
     popularity,
     v.vote,
+    s.user_id is not null as saved,
     ts_rank(search, q) as rank
   from posts p
     join users u using (user_id)
-    left join posts_votes v on p.post_id = v.post_id and requested_by = v.user_id,
+    left join posts_votes v on p.post_id = v.post_id and requested_by = v.user_id
+    left join posts_saves s on s.post_id = p.post_id and requested_by = s.user_id,
     lateral websearch_to_tsquery(query) as q,
     lateral score_post(p.post_id) as points,
     lateral comment_count(p.post_id),

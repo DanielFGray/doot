@@ -9,6 +9,7 @@ create type post_with_comments as (
   "createdAt" timestamptz,
   "updatedAt" timestamptz,
   "currentUserVoted" vote_type,
+  saved boolean,
   "commentCount" int,
   comments json
 );
