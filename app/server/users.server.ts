@@ -4,7 +4,7 @@ import { SqlSchema } from 'effect/sql'
 import { PgLive } from './db.server'
 import {
   AccountLocked,
-  EmailAlreadyAdded,
+  EmailTaken,
   DatabaseError,
   IncorrectPassword,
   InvalidCredentials,
@@ -37,7 +37,10 @@ const CHECK_VIOLATION = '23514'
 /** The check on `user_emails.email`: the one definition of a valid email address. */
 const EMAIL_CHECK = 'user_emails_email_check'
 
-const USER_EMAIL_UNIQUE = 'user_emails_user_id_email_key'
+const USER_EMAIL_UNIQUE = 'user_emails_email_key'
+
+const isEmailTaken = (cause: unknown) =>
+  hasPgCode(cause, UNIQUE_VIOLATION) && hasPgConstraint(cause, USER_EMAIL_UNIQUE)
 
 const isInvalidEmail = (cause: unknown) =>
   hasPgCode(cause, CHECK_VIOLATION) && hasPgConstraint(cause, EMAIL_CHECK)
@@ -100,7 +103,9 @@ export class Users extends Context.Service<Users>()('doot/server/users', {
           Effect.mapError(cause =>
             isInvalidEmail(cause)
               ? new InvalidEmail({ email: fields.email ?? '' })
-              : new DatabaseError({ cause }),
+              : isEmailTaken(cause)
+                ? new EmailTaken({ email: fields.email ?? '' })
+                : new DatabaseError({ cause }),
           ),
           // `register` returns null when the username exists.
           Effect.flatMap(({ userId }) =>
@@ -138,8 +143,8 @@ export class Users extends Context.Service<Users>()('doot/server/users', {
               ? new IncorrectPassword()
               : isInvalidEmail(cause)
                 ? new InvalidEmail({ email: patch.newEmail ?? '' })
-                : hasPgCode(cause, UNIQUE_VIOLATION) && hasPgConstraint(cause, USER_EMAIL_UNIQUE)
-                  ? new EmailAlreadyAdded({ email: patch.newEmail ?? '' })
+                : isEmailTaken(cause)
+                  ? new EmailTaken({ email: patch.newEmail ?? '' })
                   : hasPgCode(cause, UNIQUE_VIOLATION)
                     ? new UsernameTaken({ username: patch.username ?? '' })
                     : new DatabaseError({ cause }),

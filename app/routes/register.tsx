@@ -7,7 +7,7 @@ import { run, safeRedirectPath } from '~/server/runtime.server'
 import { Sessions } from '~/server/sessions.server'
 import { Users } from '~/server/users.server'
 import { fieldErrorsOf } from '~/utils/formErrors'
-import { INVALID_EMAIL_MESSAGE, validateUser } from '~/utils/validators'
+import { EMAIL_TAKEN_MESSAGE, INVALID_EMAIL_MESSAGE, validateUser } from '~/utils/validators'
 import type { Route } from './+types/register'
 
 type Fields = { username: string; email: string; password: string }
@@ -90,14 +90,18 @@ export async function action({ request, context }: Route.ActionArgs) {
       Effect.catchTags({
         UsernameTaken: () => Effect.succeed(null),
         InvalidEmail: () => Effect.succeed('invalid-email' as const),
+        EmailTaken: () => Effect.succeed('email-taken' as const),
       }),
     ),
   )
   if (registered === 'invalid-email') {
     return reply({ fieldErrors: { email: INVALID_EMAIL_MESSAGE }, fields }, 400)
   }
+  if (registered === 'email-taken') {
+    return reply({ fieldErrors: { email: EMAIL_TAKEN_MESSAGE }, fields }, 409)
+  }
   if (registered === null) {
-    return reply({ fields, formError: 'Username or email already exists' }, 409)
+    return reply({ fieldErrors: { username: 'Username is taken.' }, fields }, 409)
   }
   return redirect(safeRedirectPath(redirectTo), { headers: { 'Set-Cookie': registered } })
 }

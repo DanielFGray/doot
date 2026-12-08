@@ -214,8 +214,9 @@ What counts as a valid email is the `user_emails` check constraint, nothing else
 validator (`EMAIL_PATTERN` in `app/utils/validators.ts`) repeats its pattern only as a quick hint.
 When the database refuses an address, `Users` reports `InvalidEmail`, and the register and
 settings actions show it as an `email` or `newEmail` field error with status 400. Settings adds an
-address through `update_profile`'s `newEmail` key; an address the user already has is a 409 field
-error. New addresses start unverified.
+address through `update_profile`'s `newEmail` key. An address belongs to one account (a unique
+index on `user_emails.email`, case-insensitive), so `login` by email finds one user; registering or
+adding a taken address is a 409 field error, "That email is in use". Emails are never verified yet.
 
 ## Comment threads
 

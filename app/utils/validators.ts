@@ -22,6 +22,8 @@ function validateUserPassword(password: string): string | undefined {
  */
 export const EMAIL_PATTERN = /[^@]+@[^@]+\.[^@]+/
 
+export const EMAIL_TAKEN_MESSAGE = 'That email is in use'
+
 export const INVALID_EMAIL_MESSAGE = 'Please enter a valid email address'
 
 export function validateEmail(email: string): string | undefined {

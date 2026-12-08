@@ -12,11 +12,7 @@ begin
     select users.* into v_user
     from users
       inner join user_emails using (user_id)
-    where user_emails.email = login.username
-    order by
-      user_emails.is_verified desc, -- Prefer verified email
-      user_emails.created_at asc -- Failing that, prefer the first registered (unverified users _should_ verify before logging in)
-    limit 1;
+    where user_emails.email = login.username;
   else
     -- It's a username
     select users.* into v_user

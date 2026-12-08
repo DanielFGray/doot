@@ -5,7 +5,7 @@ import { Sessions } from './sessions.server'
 import { Users } from './users.server'
 import {
   AccountLocked,
-  EmailAlreadyAdded,
+  EmailTaken,
   IncorrectPassword,
   InvalidCredentials,
   InvalidEmail,
@@ -172,10 +172,50 @@ layer(TestLayer)('Users', it => {
       assert.deepStrictEqual(yield* users.emails(userId), [
         { email: 'ivy@example.com', isVerified: false, isPrimary: false },
       ])
-      assert.instanceOf(yield* add('ivy@example.com').pipe(Effect.flip), EmailAlreadyAdded)
+      assert.instanceOf(yield* add('ivy@example.com').pipe(Effect.flip), EmailTaken)
+      assert.instanceOf(yield* add('IVY@example.com').pipe(Effect.flip), EmailTaken)
       assert.instanceOf(yield* add('a@b').pipe(Effect.flip), InvalidEmail)
       assert.strictEqual((yield* users.emails(userId)).length, 1)
     }),
+  )
+
+  it.effect(
+    'keeps an email to one account: register and add refuse it, login finds the owner',
+    () =>
+      Effect.gen(function* () {
+        const users = yield* Users
+        const sessions = yield* Sessions
+        const owner = yield* users.register({
+          username: 'auth_owner',
+          password: 'owner-pass',
+          email: 'shared_addr@example.com',
+        })
+        const taken = yield* users
+          .register({
+            username: 'auth_taker',
+            password: 'taker-pass',
+            email: 'Shared_Addr@example.com',
+          })
+          .pipe(Effect.flip)
+        assert.instanceOf(taken, EmailTaken)
+
+        const other = yield* users.register({
+          username: 'auth_other',
+          password: 'other-pass',
+          email: null,
+        })
+        const { sessionId } = yield* sessions.create(other)
+        const added = yield* users
+          .updateProfile(other, { newEmail: 'shared_addr@example.com' }, sessionId)
+          .pipe(Effect.flip)
+        assert.instanceOf(added, EmailTaken)
+        assert.deepStrictEqual(yield* users.emails(other), [])
+
+        assert.strictEqual(
+          yield* users.login({ username: 'shared_addr@example.com', password: 'owner-pass' }),
+          owner,
+        )
+      }),
   )
 
   it.effect('rejects a password change with the wrong old password', () =>

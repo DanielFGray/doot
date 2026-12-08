@@ -7,7 +7,7 @@ import { readForm } from '~/server/forms.server'
 import { requireSession, run } from '~/server/runtime.server'
 import { Users, type ProfilePatch } from '~/server/users.server'
 import { fieldErrorsOf } from '~/utils/formErrors'
-import { INVALID_EMAIL_MESSAGE, validateEmail } from '~/utils/validators'
+import { EMAIL_TAKEN_MESSAGE, INVALID_EMAIL_MESSAGE, validateEmail } from '~/utils/validators'
 import type { Route } from './+types/settings'
 
 type Fields = Partial<
@@ -174,10 +174,8 @@ export async function action({ request, context }: Route.ActionArgs) {
           Effect.succeed(reply({ fieldErrors: { oldPassword: 'Incorrect password.' } }, 400)),
         InvalidEmail: () =>
           Effect.succeed(reply({ fieldErrors: { newEmail: INVALID_EMAIL_MESSAGE } }, 400)),
-        EmailAlreadyAdded: () =>
-          Effect.succeed(
-            reply({ fieldErrors: { newEmail: 'You already added this email.' } }, 409),
-          ),
+        EmailTaken: () =>
+          Effect.succeed(reply({ fieldErrors: { newEmail: EMAIL_TAKEN_MESSAGE } }, 409)),
         UsernameTaken: () =>
           Effect.succeed(reply({ fieldErrors: { username: 'Username is taken.' } }, 409)),
       }),
