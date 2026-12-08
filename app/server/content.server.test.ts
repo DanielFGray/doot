@@ -27,7 +27,7 @@ class Fixture extends Context.Service<Fixture>()('doot/server/content.server.tes
     const postId = yield* posts.create({
       title: 'Votable',
       body: 'body',
-      tags: ['a', 'b'],
+      tags: ['alpha', 'beta'],
       userId: author,
     })
     return { author, other, postId }
@@ -76,7 +76,7 @@ layer(TestLayer)('content', it => {
         const { other, postId } = yield* Fixture
         const posts = yield* Posts
         const update = yield* posts
-          .update({ postId, title: 'hijack', body: 'x', tags: ['a'], userId: other })
+          .update({ postId, title: 'hijack', body: 'x', tags: ['alpha'], userId: other })
           .pipe(Effect.flip)
         const editable = yield* posts.editable(postId, other).pipe(Effect.flip)
         const remove = yield* posts.remove(postId, other).pipe(Effect.flip)
@@ -95,7 +95,7 @@ layer(TestLayer)('content', it => {
         const postId = yield* posts.create({
           title: 'Doomed',
           body: 'x',
-          tags: ['a'],
+          tags: ['alpha'],
           userId: author,
         })
         yield* posts.remove(postId, author)
