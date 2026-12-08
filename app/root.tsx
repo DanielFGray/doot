@@ -7,18 +7,18 @@ import {
   isRouteErrorResponse,
 } from 'react-router'
 import type { Route } from './+types/root'
-import { getUser } from '~/server/user.server'
-import { runtimeMiddleware } from '~/server/runtime.server'
+import { appMiddleware, getUser } from '~/server/runtime.server'
+
 import tailwind from './tailwind.css?url'
 
 export const links: Route.LinksFunction = () => [{ rel: 'stylesheet', href: tailwind }]
 
 export const meta: Route.MetaFunction = () => [{ title: 'doot' }]
 
-export const middleware: Route.MiddlewareFunction[] = [runtimeMiddleware]
+export const middleware: Route.MiddlewareFunction[] = [appMiddleware]
 
-export async function loader({ request, context }: Route.LoaderArgs) {
-  return { user: await getUser(request, context) }
+export function loader({ context }: Route.LoaderArgs) {
+  return { user: getUser(context) }
 }
 
 const modeScript = `

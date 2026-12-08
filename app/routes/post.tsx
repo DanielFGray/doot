@@ -4,15 +4,14 @@ import { data } from 'react-router'
 import { Comment } from '~/components/CommentCard'
 import { Post } from '~/components/PostCard'
 import { Posts } from '~/server/posts.server'
-import { run } from '~/server/runtime.server'
-import { getUser } from '~/server/user.server'
+import { getUser, run } from '~/server/runtime.server'
 import { Layout } from '~/components/Layout'
 import { byCommentSort } from '~/utils'
 import { SelectMenu } from '~/components/Forms'
 import type { Route } from './+types/post'
 
-export async function loader({ request, context, params }: Route.LoaderArgs) {
-  const user = await getUser(request, context)
+export async function loader({ context, params }: Route.LoaderArgs) {
+  const user = getUser(context)
   const post = await run(
     context,
     Posts.use(p => p.withComments(params.post, user?.userId ?? null)).pipe(
@@ -35,7 +34,7 @@ const sortItems = Object.entries(SortNames).map(([value, label]) => ({ label, va
 }>
 
 export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
-  const user = matches[0].data.user
+  const user = matches[0].loaderData.user
   const [commentSort, setCommentSort] = useState<keyof typeof SortNames>('popularity')
   return (
     <Layout user={user}>

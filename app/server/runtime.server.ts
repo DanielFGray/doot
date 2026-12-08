@@ -1,8 +1,8 @@
-import { Effect, Layer, ManagedRuntime, Result } from 'effect'
+import { Effect, Layer, ManagedRuntime, Option, Result } from 'effect'
 import type { DatabaseError } from './errors.server'
 import { createContext, type MiddlewareFunction, type RouterContextProvider } from 'react-router'
 import { Posts } from './posts.server'
-import { Sessions } from './sessions.server'
+import { Sessions, type SessionUser } from './sessions.server'
 
 // Posts and Sessions each provide PgLive; layers memoize by identity, so the
 // merged build opens one pool.
@@ -21,10 +21,26 @@ import.meta.hot?.dispose(() => runtime.dispose())
 /** The request-scoped handle that loaders and actions use to reach the runtime. */
 const runtimeContext = createContext<AppRuntime>()
 
-/** Root route middleware: puts the runtime on every request's context. */
-export const runtimeMiddleware: MiddlewareFunction<Response> = ({ context }, next) => {
+/** The logged-in user of the request, resolved once by the root middleware. */
+const userContext = createContext<SessionUser | null>(null)
+
+/**
+ * Root route middleware: puts the runtime on every request's context and looks
+ * up the session once, so the root loader and page loaders share one lookup.
+ */
+export const appMiddleware: MiddlewareFunction<Response> = async ({ request, context }, next) => {
   context.set(runtimeContext, runtime)
+  const user = await run(
+    context,
+    Sessions.use(sessions => sessions.userFromCookieHeader(request.headers.get('Cookie'))),
+  )
+  context.set(userContext, Option.getOrNull(user))
   return next()
+}
+
+/** The logged-in user for this request, or null. Set by `appMiddleware`. */
+export function getUser(context: Readonly<RouterContextProvider>) {
+  return context.get(userContext)
 }
 
 /** Run a loader or action effect; a DatabaseError becomes a 503 response. */
