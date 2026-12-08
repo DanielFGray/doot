@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Option, Schema } from 'effect'
 import { SqlClient, SqlSchema } from 'effect/sql'
-import { PostWithComments, RankedPost } from '~/types'
+import { PostWithComments, RankedPost, RelatedPost } from '~/types'
 import { PgLive } from './db.server'
 import { DatabaseError, PostNotFound } from './errors.server'
 
@@ -88,6 +88,14 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
       execute: () => sql`select tag::text as tag, count::text as count from top_tags`,
     })
 
+    const relatedQuery = SqlSchema.findAll({
+      Request: Schema.String,
+      Result: RelatedPost,
+      execute: postId => sql`
+        select "postId", title, tags::text[] as tags, "createdAt" from related_posts(${postId})
+      `,
+    })
+
     /** Posts ordered by popularity, with the viewer's votes when `userId` is given. */
     const top = Effect.fn('Posts.top')((userId: string | null) =>
       topQuery(userId).pipe(Effect.mapError(cause => new DatabaseError({ cause }))),
@@ -104,6 +112,11 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
           }),
         ),
       ),
+    )
+
+    /** Up to 5 posts sharing tags with the post, the best match first. */
+    const related = Effect.fn('Posts.related')((postId: string) =>
+      relatedQuery(postId).pipe(Effect.mapError(cause => new DatabaseError({ cause }))),
     )
 
     /** Add a post. The author votes it up. Returns its id. */
@@ -156,7 +169,7 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
       topTagsQuery().pipe(Effect.mapError(cause => new DatabaseError({ cause }))),
     )
 
-    return { top, withComments, create, update, remove, editable, topTags }
+    return { top, withComments, related, create, update, remove, editable, topTags }
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(PgLive))

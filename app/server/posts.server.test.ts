@@ -62,4 +62,43 @@ layer(TestLayer)('Posts', it => {
       assert.instanceOf(error, PostNotFound)
     }),
   )
+
+  const relatedFixture = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    const { userId } = yield* Fixture
+    const make = (title: string, tags: string[]) =>
+      sql<{ postId: string }>`
+          select create_post(${title}, 'body', ${tags}::text[]::tag[], ${userId}::uuid) as "postId"`.pipe(
+        Effect.map(([r]) => r.postId),
+      )
+    return { make, userId }
+  })
+
+  it.effect('ranks by rarity of shared tags, then newest, excluding self and deleted posts', () =>
+    Effect.gen(function* () {
+      const { make, userId } = yield* relatedFixture
+      const posts = yield* Posts
+      const target = yield* make('target', ['rel-common', 'rel-rare'])
+      const rare = yield* make('shares rare', ['rel-rare'])
+      const older = yield* make('older common', ['rel-common'])
+      const newer = yield* make('newer common', ['rel-common'])
+      const gone = yield* make('deleted common', ['rel-common', 'rel-rare'])
+      yield* posts.remove(gone, userId)
+
+      const related = yield* posts.related(target)
+      assert.deepStrictEqual(
+        related.map(r => r.postId),
+        [rare, newer, older],
+      )
+    }),
+  )
+
+  it.effect('returns nothing for a post whose tags are all unique', () =>
+    Effect.gen(function* () {
+      const { make } = yield* relatedFixture
+      const posts = yield* Posts
+      const solo = yield* make('solo', ['rel-solo-only'])
+      assert.deepStrictEqual(yield* posts.related(solo), [])
+    }),
+  )
 })

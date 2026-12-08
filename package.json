@@ -15,7 +15,7 @@
     "format": "oxfmt .",
     "verify": "bun run typegen && bun run typecheck && bun run lint && bun run test:db",
     "test:db": "ops dev db test -- scripts/test-db.sh",
-    "db:commit": "bun --env-file=.env -b graphile-migrate commit",
+    "db:commit": "bun scripts/db-commit.ts",
     "db:migrate": "bun --env-file=.env -b graphile-migrate migrate",
     "db:reset": "ops dev db reset doot_dev && bun run db:migrate",
     "db:seed": "bun --env-file=.env scripts/seed.mjs",

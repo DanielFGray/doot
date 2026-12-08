@@ -7,19 +7,23 @@ import { getUser, run } from '~/server/runtime.server'
 import type { CommentSort } from '~/utils/comments'
 import { feedBase, isSearchOnlyChange } from '~/utils/posts'
 import { Tab, TabList, Tabs } from 'react-aria-components'
+import { RelatedPosts } from '~/components/shell/RelatedPosts'
 import { Thread } from '~/components/thread/Thread'
 import type { Route } from './+types/post'
 
 export async function loader({ context, params }: Route.LoaderArgs) {
   const user = getUser(context)
-  const post = await run(
+  const found = await run(
     context,
-    Posts.use(p => p.withComments(params.post, user?.userId ?? null)).pipe(
-      Effect.catchTag('PostNotFound', () => Effect.succeed(null)),
-    ),
+    Posts.use(p =>
+      Effect.all({
+        post: p.withComments(params.post, user?.userId ?? null),
+        related: p.related(params.post),
+      }),
+    ).pipe(Effect.catchTag('PostNotFound', () => Effect.succeed(null))),
   )
   // The page renders its own "post not found" message, so only the status changes.
-  return post ? { post } : data({ post }, { status: 404 })
+  return found ?? data({ post: null, related: [] }, { status: 404 })
 }
 
 /** The feed's `?sort=` changes the URL but not the post, so the open thread keeps its data. */
@@ -36,7 +40,7 @@ const sortItems: Array<{ label: string; value: CommentSort }> = [
   { label: 'Newest', value: 'createdAt' },
 ]
 
-export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
+export default function PostPage({ loaderData: { post, related }, matches }: Route.ComponentProps) {
   const user = matches[0].loaderData.user
   const { pathname, search } = useLocation()
   const [commentSort, setCommentSort] = useState<CommentSort>('popularity')
@@ -58,6 +62,7 @@ export default function PostPage({ loaderData: { post }, matches }: Route.Compon
   return (
     <div className="flex flex-col">
       <PostArticle post={post} currentUser={user} />
+      <RelatedPosts posts={related} />
       {post.comments.length > 0 && (
         <section
           aria-labelledby="comments-heading"
