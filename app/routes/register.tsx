@@ -1,9 +1,11 @@
-import type { ActionFunction } from 'remix'
+import { Form, useActionData, useSearchParams } from '@remix-run/react'
+import { type ActionArgs, json } from '@remix-run/node'
 import { useState } from 'react'
-import { Form, useActionData, json, useSearchParams } from 'remix'
 import { Layout } from '~/components/Layout'
 import { Input, Button } from '~/components/Forms'
-import { createUserSession, register } from '~/utils/session.server'
+import { createUserSession } from '~/utils/session.server'
+import { validateUser } from '~/utils/validators'
+import { Users } from '~/utils/db.server'
 
 type ActionData = {
   formError?: string
@@ -27,7 +29,7 @@ export default function Register() {
     <Layout user={null}>
       <Form
         method="post"
-        className="mx-auto max-w-xl space-y-8 divide-y divide-gray-200 px-8 dark:divide-gray-800"
+        className="mx-auto max-w-xl space-y-8 divide-y divide-gray-200 rounded-lg bg-gray-100 p-8 dark:divide-gray-900 dark:bg-gray-800"
         aria-describedby={actionData?.formError ? 'form-error-message' : undefined}
       >
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">Register</h3>
@@ -88,7 +90,7 @@ export default function Register() {
             Password
           </label>
           <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1 shadow-sm">
+            <div className="relative mt-1">
               <Input
                 type="password"
                 id="password-input"
@@ -130,30 +132,7 @@ export default function Register() {
   )
 }
 
-function validateUsername(username: string) {
-  if (username.length < 3) {
-    return 'Usernames must be at least 3 characters long'
-  }
-  if (username.length > 64) {
-    return 'Usernames must be less than 64 characters long'
-  }
-}
-
-function validatePassword(password: string) {
-  if (typeof password !== 'string' || password.length < 6) {
-    return 'Passwords must be at least 6 characters long'
-  }
-}
-
-function validateEmail(email: string) {
-  if (email.length > 1 && !email.includes('@')) {
-    return 'Please enter a valid email address'
-  }
-}
-
-const badRequest = (data: ActionData, status = 400) => json(data, { status })
-
-export const action: ActionFunction = async ({ request }) => {
+export async function action({ request }: ActionArgs) {
   const form = await request.formData()
   const username = form.get('username')
   const password = form.get('password')
@@ -165,23 +144,19 @@ export const action: ActionFunction = async ({ request }) => {
     typeof redirectTo !== 'string' ||
     typeof password !== 'string'
   ) {
-    return badRequest({
+    return json({
       formError: 'Form not submitted correctly.',
     })
   }
 
   const fields = { username, email, password }
-  const fieldErrors = {
-    username: validateUsername(username),
-    password: validatePassword(password),
-    email: validateEmail(email),
-  }
+  const fieldErrors = validateUser(fields)
   const hasErrors = Object.values(fieldErrors).some(Boolean)
-  if (hasErrors) return badRequest({ fieldErrors, fields })
+  if (hasErrors) return json({ fieldErrors, fields })
 
-  const user = await register({ email, username, password })
+  const user = await Users.register({ username, password, email: email || null })
   if (!user) {
-    return badRequest(
+    return json(
       {
         fields,
         formError: 'Username or email already exists',
@@ -189,5 +164,5 @@ export const action: ActionFunction = async ({ request }) => {
       409,
     )
   }
-  return createUserSession(user.userId, redirectTo)
+  return createUserSession(user, redirectTo)
 }

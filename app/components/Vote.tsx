@@ -1,4 +1,4 @@
-import { useFetcher } from 'remix'
+import { useFetcher } from '@remix-run/react'
 import {
   ThumbDownIcon as ThumbDownOutline,
   ThumbUpIcon as ThumbUpOutline,
@@ -21,12 +21,12 @@ export function VoteControls({
 }) {
   const fetcher = useFetcher()
   return (
-    <fetcher.Form method="post" action="/vote" className="mr-2 flex flex-col text-center">
+    <fetcher.Form method="post" action="/api/vote" className="mr-2 flex flex-col text-center">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="type" value={type} />
       {voted === 'up' ? (
         <button name="vote" value="null" type="submit">
-          <ThumbUpSolid className="h-5 w-5 text-brand-700 dark:text-brand-500" />
+          <ThumbUpSolid className="h-5 w-5 text-primary-700 dark:text-primary-500" />
         </button>
       ) : (
         <button name="vote" value="up" type="submit">

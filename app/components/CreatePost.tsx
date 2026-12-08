@@ -1,4 +1,5 @@
-import { Input, PostInput } from '~/components/Forms'
+import { Input, PostInput } from './Forms'
+import { TagPicker } from './TagPicker'
 
 type Fields = {
   title: string
@@ -14,19 +15,20 @@ export function CreatePostForm({
   fieldErrors?: Partial<Fields>
 }) {
   return (
-    <div className="space-y-6 pt-6 pb-5">
+    <div className="space-y-6 py-4 px-4 bg-gray-50 dark:bg-gray-800 rounded-lg shadow-lg">
       <div>
         <label
           htmlFor="post-title"
           className="block text-sm font-medium text-gray-900 dark:text-gray-300"
         >
-          Post title
+          Title
         </label>
         <div className="mt-1">
           <Input
             type="text"
             name="title"
             id="post-title"
+            maxLength={100}
             defaultValue={defaultValues?.title}
             hasError={Boolean(fieldErrors?.title)}
           />
@@ -41,7 +43,6 @@ export function CreatePostForm({
         <PostInput
           name="body"
           defaultValue={defaultValues?.body}
-          classes={{ textarea: 'dark:border-gray-700 dark:bg-gray-800' }}
         />
         {fieldErrors?.body && (
           <p className="mt-2 text-sm text-red-600" id="body-error">
@@ -50,17 +51,17 @@ export function CreatePostForm({
         )}
       </div>
       <div>
-        <label
-          htmlFor="tags"
-          className="block text-sm font-medium text-gray-900 dark:text-gray-300"
-        >
-          Tags
-        </label>
         <div className="mt-1">
+          <label
+            htmlFor="post-title"
+            className="block text-sm font-medium text-gray-900 dark:text-gray-300"
+          >
+            Tags
+          </label>
           <Input
             type="text"
             name="tags"
-            id="tags"
+            id="post-tags"
             defaultValue={defaultValues?.tags}
             hasError={Boolean(fieldErrors?.tags)}
           />

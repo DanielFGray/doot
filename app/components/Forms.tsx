@@ -1,47 +1,57 @@
 import React, { useState } from 'react'
 import { Tab } from '@headlessui/react'
 import { ExclamationCircleIcon, AtSymbolIcon, CodeIcon, LinkIcon } from '@heroicons/react/solid'
-import { classNames } from '../utils/classNames'
-import { formatter } from '../utils/postFormatter'
+import { clsx } from '~/utils/classNames'
+import { formatter } from '~/utils/postFormatter'
 
-export const Button = ({
-  children,
-  className,
-  primary = false,
-  size,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  primary?: boolean
-  size?: 'sm' | 'md' | 'lg'
-}) => {
+const buttonStyles = {
+  xs: 'rounded px-1 text-xs',
+  sm: 'rounded-md px-2 py-1 text-sm',
+  md: 'rounded-md px-4 py-2',
+  lg: 'rounded-lg px-6 py-3 text-lg',
+}
+export const Button = React.forwardRef(function Button<Ref extends HTMLButtonElement>(
+  {
+    children,
+    className,
+    primary = false,
+    size = 'md',
+    ...props
+  }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+    primary?: boolean
+    size?: keyof typeof buttonStyles
+  },
+  ref: React.Ref<Ref>,
+) {
   return (
     <button
       {...props}
-      className={classNames(
-        className,
-        'inline-flex items-center rounded-md border border-transparent font-medium shadow focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2',
+      ref={ref}
+      className={clsx(
+        'inline-flex items-center border border-transparent font-medium shadow focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2',
         primary
-          ? 'bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-600 dark:hover:bg-brand-500'
-          : 'bg-white bg-opacity-25 text-brand-700 dark:bg-gray-700 dark:text-white',
-        size === 'sm' ? 'px-2 py-1 text-sm' : size === 'lg' ? 'px-6 py-3 text-lg' : 'px-4 py-2',
+          ? 'bg-primary-600 text-white hover:bg-primary-700 dark:bg-primary-600 dark:hover:bg-primary-500'
+          : 'bg-white bg-opacity-25 text-primary-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-white hover:dark:bg-gray-600',
+        buttonStyles[size],
+        className,
       )}
     >
       {children}
     </button>
   )
-}
+})
 
-export const Input = React.forwardRef(function Input(
+export const Input = React.forwardRef(function Input<Ref extends HTMLInputElement>(
   {
     name,
     hasError,
     className,
     ...props
-  }: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'name'> & {
+  }: React.InputHTMLAttributes<HTMLInputElement> & {
     name: string
     hasError?: undefined | boolean
   },
-  ref,
+  ref: React.Ref<Ref>,
 ) {
   return (
     <>
@@ -49,11 +59,11 @@ export const Input = React.forwardRef(function Input(
         name={name}
         {...props}
         ref={ref}
-        className={classNames(
+        className={clsx(
           hasError
             ? 'border-red-300 text-red-900 placeholder-red-300 focus:border-red-500 focus:ring-red-500'
-            : 'focus:border-brand-500 focus:ring-brand-500',
-          'block w-full rounded-md border-gray-300 bg-white pr-10 focus:outline-none dark:border-gray-700 dark:bg-gray-800 sm:text-sm',
+            : 'focus:border-primary-500 focus:ring-primary-500',
+          'block w-full rounded-md border-gray-300 bg-white pr-10 text-black shadow focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-50 sm:text-sm',
           className,
         )}
         aria-invalid={hasError}
@@ -68,128 +78,165 @@ export const Input = React.forwardRef(function Input(
   )
 })
 
-export const PostInput = React.forwardRef(function PostInput(
-  {
-    name,
-    classes = {},
-    ...textareaprops
-  }: Omit<React.InputHTMLAttributes<HTMLTextAreaElement>, 'name'> & {
-    name: string
-    classes?: Partial<Record<'textarea' | 'actions', string>>
-  },
-  ref,
-) {
-  const [textinput, changeTextinput] = useState(textareaprops.defaultValue)
+export const PostInput = ({
+  name,
+  classes = {},
+  ...textareaprops
+}: React.InputHTMLAttributes<HTMLTextAreaElement> & {
+  name: string
+  defaultValue?: string
+  classes?: Partial<Record<'textarea' | 'actions', string>>
+}) => {
+  const [textinput, changeTextinput] = useState(textareaprops.defaultValue || '')
+  const ref = React.useRef<HTMLTextAreaElement>(null)
   return (
     <Tab.Group defaultIndex={0}>
-      {({ selectedIndex }) => (
-        <>
-          <Tab.List className="flex items-center gap-2">
-            {[{ label: 'Write' }, { label: 'Preview', disabled: !textinput }].map(
-              ({ label, ...props }) => (
-                <Tab
-                  key={label}
-                  {...props}
-                  className={({ selected }) =>
-                    classNames(
-                      selected
-                        ? 'text-gray-900 dark:text-gray-50'
-                        : 'text-gray-500 hover:bg-gray-300 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-50',
-                      'rounded-md border border-transparent px-3 py-1.5 text-sm font-medium',
-                    )
-                  }
-                >
-                  {label}
-                </Tab>
-              ),
-            )}
-            {/* These buttons are here simply as examples and don't actually do anything. */}
-            {selectedIndex !== 0 ? null : (
-              <div className={classNames('ml-auto flex items-center space-x-5', classes.actions)}>
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    className="-m-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+      {({ selectedIndex }) => {
+        if (selectedIndex === 0) {
+          ref.current?.focus()
+        }
+        return (
+          <>
+            <Tab.List className="flex items-center gap-2">
+              {[{ label: 'Write' }, { label: 'Preview', disabled: !textinput }].map(
+                ({ label, ...props }) => (
+                  <Tab
+                    key={label}
+                    {...props}
+                    className={({ selected }) =>
+                      clsx(
+                        selected
+                          ? 'text-gray-900 dark:text-gray-50'
+                          : 'text-gray-500 outline-primary-500 hover:bg-gray-300 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-50',
+                        'rounded-md border border-transparent px-3 py-1.5 text-sm font-medium',
+                      )
+                    }
                   >
-                    <span className="sr-only">Insert link</span>
-                    <LinkIcon className="h-5 w-5" aria-hidden="true" />
-                  </button>
+                    {label}
+                  </Tab>
+                ),
+              )}
+              {/* These buttons are here simply as examples and don't actually do anything. */}
+              {selectedIndex !== 0 ? null : (
+                <div className={clsx('ml-auto flex items-center space-x-5', classes.actions)}>
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      className="-m-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+                    >
+                      <span className="sr-only">Insert link</span>
+                      <LinkIcon className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      className="-m-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+                    >
+                      <span className="sr-only">Insert code</span>
+                      <CodeIcon className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="flex items-center">
+                    <button
+                      type="button"
+                      className="-m-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
+                    >
+                      <span className="sr-only">Mention someone</span>
+                      <AtSymbolIcon className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    className="-m-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-                  >
-                    <span className="sr-only">Insert code</span>
-                    <CodeIcon className="h-5 w-5" aria-hidden="true" />
-                  </button>
+              )}
+            </Tab.List>
+            <Tab.Panels className="mt-2">
+              <Tab.Panel className="-m-0.5 rounded-lg p-0.5">
+                <textarea
+                  rows={5}
+                  ref={ref}
+                  {...textareaprops}
+                  name={name}
+                  className={clsx(
+                    'block w-full max-w-none rounded-md border-gray-300 bg-white leading-7 shadow focus:border-primary-500 focus:outline-none focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700',
+                    classes.textarea,
+                  )}
+                  value={textinput}
+                  onChange={e => changeTextinput(e.target.value)}
+                />
+              </Tab.Panel>
+              <Tab.Panel className="-m-0.5 p-0.5">
+                <div className="prose mx-px mt-px max-w-none rounded border-gray-100 px-3 pt-2 pb-12 shadow outline outline-2 outline-primary-500 dark:prose-invert">
+                  {formatter(textinput)}
+                  <input type="hidden" name={name} value={textinput} />
                 </div>
-                <div className="flex items-center">
-                  <button
-                    type="button"
-                    className="-m-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-400 hover:text-gray-500 dark:hover:text-gray-300"
-                  >
-                    <span className="sr-only">Mention someone</span>
-                    <AtSymbolIcon className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </Tab.List>
-          <Tab.Panels className="mt-2">
-            <Tab.Panel className="-m-0.5 rounded-lg p-0.5">
-              <textarea
-                rows={5}
-                ref={ref}
-                {...textareaprops}
-                name={name}
-                className={classNames(
-                  'block w-full max-w-none rounded-md border-gray-300 bg-white leading-7 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800',
-                  classes.textarea,
-                )}
-                value={textinput}
-                onChange={e => changeTextinput(e.target.value)}
-              />
-            </Tab.Panel>
-            <Tab.Panel className="-m-0.5 p-0.5">
-              <div className="prose mx-px mt-px max-w-none rounded border-gray-100 px-3 pt-2 pb-12 shadow-lg outline outline-2 outline-brand-500 dark:prose-invert">
-                {formatter(textinput)}
-                <input type="hidden" name={name} value={textinput} />
-              </div>
-            </Tab.Panel>
-          </Tab.Panels>
-        </>
-      )}
+              </Tab.Panel>
+            </Tab.Panels>
+          </>
+        )
+      }}
     </Tab.Group>
   )
-})
+}
 
-export function SelectMenu<T extends string>({
-  items,
-  selected,
-  setSelected,
-  name,
-  id,
-}: {
-  name?: string
-  id?: string
-  selected: T
-  setSelected(value: T): void
-  items: Array<{ value: T; label: string }>
-}) {
+export const SelectMenu = React.forwardRef(function SelectMenu<
+  T extends string,
+  Ref extends HTMLSelectElement,
+>(
+  {
+    items,
+    selected,
+    setSelected,
+    name,
+    id,
+    className,
+    ...props
+  }: {
+    name: string
+    id?: string
+    selected: T
+    setSelected(value: T): void
+    items: Array<{ value: T; label: string }>
+  } & React.SelectHTMLAttributes<HTMLSelectElement>,
+  ref: React.Ref<Ref>,
+) {
   return (
     <select
       name={name}
       id={id}
-      className="mt-1 block w-full rounded-md border-gray-300 bg-gray-50 py-2 pl-3 pr-10 text-sm focus:border-brand-500 focus:outline-none focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-900"
+      ref={ref}
+      {...props}
+      className={clsx(
+        'mt-1 block w-full rounded-md border-gray-300 bg-gray-50 py-2 pl-3 pr-10 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50',
+        className,
+      )}
       defaultValue={selected}
       onChange={e => setSelected(e.target.value as T)}
     >
       {items.map(({ label, value }) => (
-        <option key={label} value={value} selected={value === selected}>
+        <option key={label} value={value}>
           {label}
         </option>
       ))}
     </select>
+  )
+})
+
+/**
+ * @typedef {Object} TestProps
+ * @property {string} a - the first string
+ * @property {string} [b] - the second string
+ */
+
+/**
+ *
+ * @param {TestProps} props - component props
+ * @returns {JSX.Element}
+ */
+
+export function Test({ a, b }) {
+  return (
+    <>
+      {a} {b}
+    </>
   )
 }

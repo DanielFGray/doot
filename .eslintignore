@@ -1,0 +1,6 @@
+node_modules
+migrations
+.git
+.cache
+public/build/*
+server/build/*

@@ -1,0 +1,9 @@
+node_modules
+.cache
+.git
+.env
+.env.*
+.eslintcache
+public/build
+server/build
+db/data_dump.sql

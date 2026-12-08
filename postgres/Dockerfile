@@ -1,6 +1,6 @@
 FROM postgres:14
 
-RUN apt-get update && apt-get upgrade -y
+RUN apt-get update
 
 ENV build_deps ca-certificates \
 	git \
@@ -30,17 +30,6 @@ RUN apt-get install -y --no-install-recommends libicu-dev \
 	&& git checkout tags/v2.1.2 \
 	&& make clean \
 	&& make install
-
-RUN timescale_build_deps="cmake libkrb5-dev" \
-  && apt-get install -y --no-install-recommends $timescale_build_deps \
-	&& cd /tmp/build \
-	&& git clone https://github.com/timescale/timescaledb \
-  && cd timescaledb \
-  && git checkout tags/2.6.0 \
-  && ./bootstrap \
-  && cd build && make \
-  && make install \
-	&& apt-get purge -y $timescale_build_deps
 
 RUN mkdir -p /tmp/build \
 	&& git clone https://github.com/citusdata/pg_cron \

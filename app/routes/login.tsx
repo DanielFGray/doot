@@ -1,43 +1,18 @@
-import type { ActionFunction } from 'remix'
-import { Form, useActionData, json, useSearchParams } from 'remix'
+import { Form, useActionData, useSearchParams } from '@remix-run/react'
+import { type ActionArgs, json } from '@remix-run/node'
 import { Layout } from '~/components/Layout'
 import { Input, Button } from '~/components/Forms'
-import { createUserSession, login } from '~/utils/session.server'
-
-function validateUsername(username: unknown) {
-  if (typeof username !== 'string' || username.length < 3) {
-    return 'Usernames must be at least 3 characters long'
-  }
-}
-
-function validatePassword(password: unknown) {
-  if (typeof password !== 'string' || password.length < 6) {
-    return 'Passwords must be at least 6 characters long'
-  }
-}
-
-type ActionData = {
-  formError?: string
-  fieldErrors?: {
-    username: string | undefined
-    password: string | undefined
-  }
-  fields?: {
-    username: string
-    password: string
-  }
-}
-
-const badRequest = (data: ActionData) => json(data, { status: 400 })
+import { createUserSession } from '~/utils/session.server'
+import { Users } from '~/utils/db.server'
 
 export default function Login() {
-  const actionData = useActionData<ActionData>()
+  const actionData = useActionData<typeof action>()
   const [searchParams] = useSearchParams()
   return (
     <Layout user={null}>
       <Form
         method="post"
-        className="mx-auto max-w-xl space-y-8 divide-y divide-gray-200 px-8 dark:divide-gray-800"
+        className="mx-auto max-w-xl space-y-8 divide-y divide-gray-200 rounded-lg bg-gray-100 p-8 dark:divide-gray-900 dark:bg-gray-800"
         aria-describedby={actionData?.formError ? 'form-error-message' : undefined}
       >
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">Log in</h3>
@@ -49,20 +24,14 @@ export default function Login() {
             Username or Email
           </label>
           <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1 rounded-md shadow-sm">
+            <div className="relative mt-1 rounded-md">
               <Input
                 type="text"
                 id="username-input"
                 name="username"
-                defaultValue={actionData?.fields?.username}
-                hasError={Boolean(actionData?.fieldErrors?.username)}
+                required
               />
             </div>
-            {actionData?.fieldErrors?.username && (
-              <p className="mt-2 text-sm text-red-600" id="username-error">
-                {actionData?.fieldErrors.username}
-              </p>
-            )}
           </div>
         </div>
 
@@ -74,20 +43,14 @@ export default function Login() {
             Password
           </label>
           <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1 rounded-md shadow-sm">
+            <div className="relative mt-1 rounded-md">
               <Input
                 type="password"
                 id="password-input"
                 name="password"
-                defaultValue={actionData?.fields?.password}
-                hasError={Boolean(actionData?.fieldErrors?.password)}
+                required
               />
             </div>
-            {actionData?.fieldErrors?.password && (
-              <p className="mt-2 text-sm text-red-600" id="password-error">
-                {actionData?.fieldErrors.password}
-              </p>
-            )}
           </div>
         </div>
         <div className="pt-5">
@@ -114,7 +77,7 @@ export default function Login() {
   )
 }
 
-export const action: ActionFunction = async ({ request }) => {
+export async function action({ request }: ActionArgs) {
   const form = await request.formData()
   const username = form.get('username')
   const password = form.get('password')
@@ -124,24 +87,25 @@ export const action: ActionFunction = async ({ request }) => {
     typeof password !== 'string' ||
     typeof redirectTo !== 'string'
   ) {
-    return badRequest({
-      formError: 'Form not submitted correctly.',
-    })
+    return json({ formError: 'Form not submitted correctly.' }, 400)
   }
 
   const fields = { username, password }
-  const fieldErrors = {
-    username: validateUsername(username),
-    password: validatePassword(password),
-  }
-  if (Object.values(fieldErrors).some(Boolean)) return badRequest({ fieldErrors, fields })
 
-  const user = await login({ username, password })
-  if (!user) {
-    return badRequest({
-      fields,
-      formError: 'Username/Password combination is incorrect',
-    })
+  try {
+    const user = await Users.login({ username, password })
+    if (!user?.userId) return json({ fields, formError: 'Invalid credentials' }, { status: 401 })
+    return createUserSession(user.userId, redirectTo)
+  } catch (e) {
+    if ('code' in e && e.code == 'LOCKD')
+      return json(
+        {
+          fields,
+          formError: 'User account locked - too many login attempts. Try again after 5 minutes.',
+        },
+        400,
+      )
+    console.error(e)
+    throw json(null, 500)
   }
-  return createUserSession(user.id, redirectTo)
 }

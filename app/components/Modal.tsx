@@ -1,9 +1,9 @@
-import React, { Fragment, useRef } from 'react'
+import React, { useRef } from 'react'
 import { Transition, Dialog } from '@headlessui/react'
-import { classNames } from '~/utils/classNames'
+import { clsx } from '../utils/classNames'
 
 type Colors =
-  | 'brand'
+  | 'primary'
   | 'amber'
   | 'blue'
   | 'cyan'
@@ -35,6 +35,7 @@ export function Modal({
   confirmed,
   danger,
   iconColor,
+  action,
   icon: Icon,
 }: {
   open: boolean
@@ -42,13 +43,14 @@ export function Modal({
   children: React.ReactNode
   confirmed(): void
   close(): void
+  action: string,
   danger?: boolean
   iconColor?: `text-${Colors}-${500 | 600 | 700 | 800 | 900}`
   icon: (props: React.ComponentProps<'svg'>) => JSX.Element
 }) {
   const cancelButtonRef = useRef(null)
   return (
-    <Transition.Root show={open} as={Fragment}>
+    <Transition.Root show={open} as={React.Fragment}>
       <Dialog
         as="div"
         className="fixed inset-0 z-10 overflow-y-auto"
@@ -57,7 +59,7 @@ export function Modal({
       >
         <div className="flex min-h-screen items-end justify-center px-4 pt-4 pb-20 text-center sm:block sm:p-0">
           <Transition.Child
-            as={Fragment}
+            as={React.Fragment}
             enter="ease-out duration-300"
             enterFrom="opacity-0"
             enterTo="opacity-100"
@@ -73,7 +75,7 @@ export function Modal({
             &#8203;
           </span>
           <Transition.Child
-            as={Fragment}
+            as={React.Fragment}
             enter="ease-out duration-300"
             enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             enterTo="opacity-100 translate-y-0 sm:scale-100"
@@ -84,13 +86,13 @@ export function Modal({
             <div className="relative inline-block transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left align-bottom shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg sm:p-6 sm:align-middle">
               <div className="sm:flex sm:items-start">
                 <div
-                  className={classNames(
+                  className={clsx(
                     'mx-auto flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full sm:mx-0 sm:h-10 sm:w-10',
                     danger ? 'bg-red-100' : 'bg-gray-100',
                   )}
                 >
                   <Icon
-                    className={classNames(
+                    className={clsx(
                       'h-6 w-6',
                       iconColor ? iconColor : danger ? 'text-red-700' : 'text-gray-800',
                     )}
@@ -111,22 +113,22 @@ export function Modal({
               <div className="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
                 <button
                   type="submit"
-                  className={classNames(
+                  className={clsx(
                     'inline-flex w-full justify-center rounded-md border border-transparent px-4 py-2 text-base font-medium text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm',
                     danger
                       ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
-                      : 'bg-brand-600 hover:bg-brand-700 focus:ring-brand-500',
+                      : 'bg-primary-600 hover:bg-primary-700 focus:ring-primary-500',
                   )}
                   onClick={() => {
                     close()
                     confirmed()
                   }}
                 >
-                  Delete
+                  {action}
                 </button>
                 <button
                   type="button"
-                  className="mt-3 inline-flex w-full justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 sm:mt-0 sm:w-auto sm:text-sm"
+                  className="mt-3 inline-flex w-full justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-base font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 sm:mt-0 sm:w-auto sm:text-sm"
                   onClick={() => close()}
                   ref={cancelButtonRef}
                 >

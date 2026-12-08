@@ -22,7 +22,3 @@ export interface CommentInfo extends BaseInfo {
   updatedAt: number
   children: CommentInfo[]
 }
-
-export interface SearchInfo extends PostInfo {
-  rank: number
-}

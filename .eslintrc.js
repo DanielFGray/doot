@@ -7,6 +7,7 @@ module.exports = {
     'react',
     'react-hooks',
     '@typescript-eslint',
+    '@ts-safeql/eslint-plugin',
   ],
   extends: [
     'eslint:recommended',
@@ -30,40 +31,47 @@ module.exports = {
     // 'import/parsers': {
     //   '@typescript-eslint/parser': extensions,
     // },
-    // 'import/resolver': {
-    //   typescript: {
-    //     alwaysTryTypes: false,
-    //     project: 'tsconfig.json',
-    //   },
-    // },
+    'import/resolver': {
+      typescript: {
+        alwaysTryTypes: false,
+        project: 'tsconfig.json',
+      },
+    },
   },
   parserOptions: {
     project: 'tsconfig.json',
   },
   ignorePatterns: ['./*/build/*', './node_modules/'],
   rules: {
+    '@ts-safeql/check-sql': ['error', {
+      connections: {
+        databaseUrl: process.env.DATABASE_URL,
+        name: 'db',
+        operators: ['any', 'many', 'maybeOne', 'one', 'query'],
+      },
+    }],
     semi: ['error', 'never'],
     quotes: ['error', 'single'],
-    indent: ['error', 2, { flatTernaryExpressions: true }],
+    indent: ['error', 2, {
+      flatTernaryExpressions: true,
+      SwitchCase: 1,
+    }],
     'no-unexpected-multiline': 'error',
     'no-nested-ternary': 'off',
     'no-unused-vars': 'off',
     'arrow-parens': ['error', 'as-needed'],
-    // 'space-unary-ops': ['error', { overrides: { '!': true } }],
+    'space-unary-ops': ['error', { overrides: { '!': true } }],
     'object-curly-newline': 'off',
     'no-unused-vars': 'off',
     'react/jsx-props-no-spreading': 'off',
     'valid-jsdoc': 'warn',
     'react/jsx-filename-extension': ['error', { extensions: ['.tsx'] }],
     'react/prop-types': 'off',
-    'jsx-a11y/anchor-is-valid': [
-      'error',
-      {
-        components: ['Link', 'NavLink'],
-        specialLink: ['hrefLeft', 'hrefRight'],
-        aspects: ['invalidHref', 'preferButton'],
-      },
-    ],
+    'jsx-a11y/anchor-is-valid': ['error', {
+      components: ['Link', 'NavLink'],
+      specialLink: ['hrefLeft', 'hrefRight'],
+      aspects: ['invalidHref', 'preferButton'],
+    }],
     'react/react-in-jsx-scope': 'off',
     '@typescript-eslint/explicit-function-return-type': 'off',
     // '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useFetcher } from 'remix'
+import { useFetcher } from '@remix-run/react'
 import { Button, PostInput } from './Forms'
 
 export function CreateCommentForm({
@@ -25,8 +25,8 @@ export function CreateCommentForm({
           {fetcher.data?.formError
             ? fetcher.data?.formError
             : fetcher.data?.fieldError?.body
-            ? fetcher.data.fieldError.body
-            : null}
+              ? fetcher.data.fieldError.body
+              : null}
         </div>
         <Button type="submit" primary>
           Post

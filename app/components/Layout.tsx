@@ -1,25 +1,31 @@
 import React from 'react'
-import { Form, Link, NavLink } from 'remix'
+import { Form, Link, NavLink, useLocation, useSearchParams } from '@remix-run/react'
 import { Disclosure, Menu, Transition } from '@headlessui/react'
-import { PlusIcon, BellIcon, MenuIcon, XIcon, UserIcon, SearchIcon } from '@heroicons/react/outline'
-import { classNames } from '~/utils/classNames'
+import { PlusIcon, MenuIcon, XIcon, UserIcon, SearchIcon } from '@heroicons/react/outline'
+import { clsx } from '~/utils/classNames'
+import type { UserSession } from '~/utils/session.server'
 
 export function Header({ user }: { user: { username: string } | null }) {
-  const navigation = React.useMemo(() => [{ name: 'Home', href: '/' }], [])
-  const userNavigation = React.useMemo(
-    () => [
-      { name: 'Your Profile', as: NavLink, to: `/u/${user?.username ?? ''}` },
-      // { name: "Settings", href: "#" },
-      { name: 'Create Post', as: NavLink, to: '/create-post' },
-      { name: 'Sign out', as: NavLink, to: '/logout' },
-    ],
-    [],
+  const { navigation, userNavigation } = React.useMemo(
+    () => ({
+      navigation: [{ name: 'Home', href: '/' }],
+      userNavigation: [
+        { name: 'Create Post', as: NavLink, to: '/create-post' },
+        { name: 'Your Profile', as: NavLink, to: `/search?q=user:${user?.username}` },
+        { name: 'Settings', as: NavLink, to: '/settings' },
+        { name: 'Log out', as: NavLink, to: '/logout' },
+      ],
+    }),
+    [user?.username],
   )
+  const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const searchQuery = searchParams.get('q') ?? undefined
   return (
     <div className="min-h-full">
       <Disclosure
         as="nav"
-        className="bg-white shadow-sm bgp-topography-[brand.700,.5] dark:bg-gray-800"
+        className="bg-white shadow-sm bgp-topography-[gray.200] dark:bg-gray-800 dark:bgp-topography-[gray.600,.3]"
       >
         {({ open }) => (
           <>
@@ -28,7 +34,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                 <div className="flex">
                   <div className="flex flex-shrink-0 items-center">
                     <Link to="/">
-                      <h1 className="text-3xl font-bold text-brand-600">doot</h1>
+                      <h1 className="text-3xl font-bold text-primary-600">doot</h1>
                     </Link>
                   </div>
                   <div className="hidden sm:-my-px sm:ml-6 sm:flex sm:space-x-8">
@@ -37,10 +43,10 @@ export function Header({ user }: { user: { username: string } | null }) {
                         key={item.name}
                         to={item.href}
                         className={({ isActive }) =>
-                          classNames(
+                          clsx(
                             isActive
-                              ? 'border-brand-500 bg-white bg-opacity-50 text-gray-900 dark:bg-gray-800 dark:bg-opacity-50 dark:text-gray-300'
-                              : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-400 hover:dark:text-gray-200',
+                              ? 'pointer-events-none border-primary-500 bg-white bg-opacity-50 text-gray-900 dark:bg-gray-800 dark:bg-opacity-[66%] dark:text-gray-300'
+                              : 'border-transparent text-gray-500 hover:border-gray-300 hover:bg-gray-200 hover:bg-opacity-30 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-700 dark:hover:bg-gray-700 dark:hover:bg-opacity-50 hover:dark:text-gray-200',
                             'inline-flex items-center border-b-2 px-1 pt-1 text-sm font-medium',
                           )
                         }
@@ -51,7 +57,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                   </div>
                 </div>
                 <div className="flex flex-1 items-center justify-center px-2 md:ml-6 md:justify-end">
-                  <Form action="/search" method="post" className="w-full max-w-lg lg:max-w-xs">
+                  <Form action="/search" method="get" className="w-full max-w-lg lg:max-w-xs">
                     <label htmlFor="search" className="sr-only">
                       Search
                     </label>
@@ -61,9 +67,11 @@ export function Header({ user }: { user: { username: string } | null }) {
                       </div>
                       <input
                         id="search"
+                        key={location.key}
                         name="q"
-                        className="block w-full rounded-md border border-brand-300 bg-white bg-opacity-75 py-2 pl-10 pr-3 leading-5 placeholder-gray-500 focus:border-brand-500 focus:placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:bg-opacity-75 dark:text-gray-50 sm:text-sm"
+                        className="block w-full rounded-md border border-primary-300 bg-white bg-opacity-[33%] py-2 pl-10 pr-3 leading-5 placeholder-gray-500 focus:border-primary-500 focus:placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:bg-opacity-75 dark:text-gray-50 sm:text-sm"
                         placeholder="Search"
+                        defaultValue={searchQuery}
                         type="search"
                       />
                     </div>
@@ -74,23 +82,16 @@ export function Header({ user }: { user: { username: string } | null }) {
                     <>
                       <Link
                         to="/create-post"
-                        className="rounded-full bg-white p-1 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300"
+                        className="rounded-full bg-white p-1 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300"
                       >
                         <span className="sr-only">Create post</span>
                         <PlusIcon className="h-6 w-6" aria-hidden="true" />
                       </Link>
-                      <button
-                        type="button"
-                        className="ml-3 rounded-full bg-white p-1 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300"
-                      >
-                        <span className="sr-only">View notifications</span>
-                        <BellIcon className="h-6 w-6" aria-hidden="true" />
-                      </button>
 
                       {/* Profile dropdown */}
                       <Menu as="div" className="relative ml-3">
                         <div>
-                          <Menu.Button className="flex rounded-full bg-white p-1 text-sm text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300">
+                          <Menu.Button className="flex rounded-full bg-white p-1 text-sm text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300">
                             <span className="sr-only">Open user menu</span>
                             <UserIcon className="h-6 w-6" />
                           </Menu.Button>
@@ -98,19 +99,19 @@ export function Header({ user }: { user: { username: string } | null }) {
                         <Transition
                           as={React.Fragment}
                           enter="transition ease-out duration-200"
-                          enterFrom="transform opacity-0 scale-95"
+                          enterFrom="transform opacity-0 scale-90"
                           enterTo="transform opacity-100 scale-100"
                           leave="transition ease-in duration-75"
                           leaveFrom="transform opacity-100 scale-100"
-                          leaveTo="transform opacity-0 scale-95"
+                          leaveTo="transform opacity-0 scale-90"
                         >
-                          <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-800">
+                          <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-800">
                             {userNavigation.map(({ name, as: As, ...props }) => (
                               <Menu.Item key={name}>
                                 {({ active }) => (
                                   <As
                                     {...props}
-                                    className={classNames(
+                                    className={clsx(
                                       active ? 'bg-gray-100' : '',
                                       'block w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-gray-50',
                                     )}
@@ -129,13 +130,13 @@ export function Header({ user }: { user: { username: string } | null }) {
                       <div className="flex flex-row gap-2">
                         <Link
                           to="/login"
-                          className="inline-flex items-center rounded-md border border-transparent bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+                          className="inline-flex items-center rounded-md border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                         >
                           Log in
                         </Link>
                         <Link
                           to="/register"
-                          className="inline-flex items-center rounded-md border border-transparent bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+                          className="inline-flex items-center rounded-md border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                         >
                           Register
                         </Link>
@@ -145,7 +146,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                 </div>
                 <div className="-mr-2 flex items-center sm:hidden">
                   {/* Mobile menu button */}
-                  <Disclosure.Button className="inline-flex items-center justify-center rounded-md bg-white p-2 text-gray-400 hover:bg-gray-100 hover:text-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:bg-gray-900 dark:hover:text-gray-200">
+                  <Disclosure.Button className="inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:hover:bg-gray-900 dark:hover:text-gray-200">
                     <span className="sr-only">Open main menu</span>
                     {open ? (
                       <XIcon className="block h-6 w-6" aria-hidden="true" />
@@ -157,7 +158,7 @@ export function Header({ user }: { user: { username: string } | null }) {
               </div>
             </div>
 
-            <Disclosure.Panel className="bg-white bg-opacity-75 dark:bg-gray-800 dark:bg-opacity-50 sm:hidden">
+            <Disclosure.Panel className="sm:hidden">
               <div className="space-y-1 pt-2 pb-3">
                 {navigation.map(item => (
                   <Disclosure.Button
@@ -165,9 +166,9 @@ export function Header({ user }: { user: { username: string } | null }) {
                     as={NavLink}
                     to={item.href}
                     className={({ isActive }) =>
-                      classNames(
+                      clsx(
                         isActive
-                          ? 'border-brand-500 bg-brand-50 text-brand-700'
+                          ? 'border-primary-500 bg-primary-50 text-primary-700'
                           : 'border-transparent bg-opacity-25 text-gray-800 hover:border-gray-300 hover:text-gray-800 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-300',
                         'block border-l-4 py-2 pl-3 pr-4 text-base font-medium',
                       )
@@ -186,25 +187,19 @@ export function Header({ user }: { user: { username: string } | null }) {
                       </div>
                       <div className="ml-3">
                         <Link
-                          to={`/u/${user.username}`}
+                          to={`/search?q=user:${user?.username ?? ''}`}
                           className="text-base font-medium text-gray-800 dark:text-gray-200"
                         >
                           {user.username}
                         </Link>
                       </div>
-                      <button
-                        type="button"
-                        className="ml-auto flex-shrink-0 rounded-full p-1 text-gray-400 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 dark:hover:text-gray-300"
-                      >
-                        <span className="sr-only">View notifications</span>
-                        <BellIcon className="h-6 w-6" aria-hidden="true" />
-                      </button>
                     </div>
                     <div className="mt-3 space-y-1">
                       {userNavigation.map(({ name, ...props }) => (
                         <Disclosure.Button
                           key={name}
-                          className="block w-full px-4 py-2 text-left text-base font-medium text-gray-700 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-50"
+                          className="block w-full px-4 py-2 text-left text-base font-medium text-gray-700 hover:bg-white hover:bg-opacity-50 hover:text-gray-500
+                           dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-50"
                           {...props}
                         >
                           {name}
@@ -243,9 +238,9 @@ export function Layout({
   children,
   user,
 }: {
-  user: { username: string } | null
+  user: UserSession | null
   children: React.ReactNode
-}): React.ReactElement {
+}) {
   return (
     <>
       <Header user={user} />

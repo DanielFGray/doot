@@ -1,23 +1,18 @@
-import { useLoaderData, LoaderFunction, json } from 'remix'
-import { db, sql } from '~/utils/db.server'
-import { getUser, UserSession } from '~/utils/session.server'
-import type { PostInfo } from '~/types'
+import { useLoaderData } from '@remix-run/react'
+import { type LoaderArgs, json } from '@remix-run/node'
+import { Posts } from '~/utils/db.server'
+import { getUser } from '~/utils/session.server'
 import { Post } from '~/components/PostCard'
 import { Layout } from '~/components/Layout'
 
-type LoaderData = {
-  posts: readonly PostInfo[]
-  user: UserSession
-}
-
-export const loader: LoaderFunction = async ({ request }) => {
+export async function loader({ request }: LoaderArgs) {
   const user = await getUser(request)
-  const posts = await db.any<PostInfo>(sql`select * from top_posts(${user?.userId ?? null})`)
-  return json<LoaderData>({ user, posts })
+  const posts = await Posts.top(user)
+  return json({ user, posts })
 }
 
 export default function Index() {
-  const { user, posts } = useLoaderData<LoaderData>()
+  const { user, posts } = useLoaderData<typeof loader>()
   return (
     <Layout user={user}>
       {posts.map(p => (

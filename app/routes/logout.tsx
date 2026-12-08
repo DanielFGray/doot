@@ -1,23 +1,23 @@
-import type { ActionFunction, LoaderFunction } from 'remix'
-import { redirect, useLoaderData } from 'remix'
+import { type ActionArgs, type LoaderArgs, redirect } from '@remix-run/node'
+import { useLoaderData } from '@remix-run/react'
 import { Layout } from '~/components/Layout'
 import { getUser, logout } from '~/utils/session.server'
 
-export const action: ActionFunction = async ({ request }) => {
+export async function action({ request }: ActionArgs) {
   return logout(request)
 }
 
-export const loader: LoaderFunction = async ({ request }) => {
+export async function loader({ request }: LoaderArgs) {
   const user = await getUser(request)
-  if (!user) return redirect('/')
+  if (!user) throw redirect('/')
   return { user }
 }
 
 export default function Logout() {
-  const { user } = useLoaderData()
+  const { user } = useLoaderData<typeof loader>()
   return (
     <Layout user={user}>
-      <div className="mx-auto max-w-md rounded-lg px-4 py-5 text-center shadow-xl dark:bg-gray-800 sm:p-6">
+      <div className="mx-auto max-w-md rounded-lg px-4 py-5 text-center bg-gray-50 shadow-xl dark:bg-gray-800 sm:p-6">
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-300">Logout</h3>
         <div className="mt-2 max-w-xl text-sm text-gray-500">
           <p>Are you sure you want to logout?</p>

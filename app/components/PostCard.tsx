@@ -1,15 +1,16 @@
 import React, { useState } from 'react'
-import { Link, useNavigate, useFetcher } from 'remix'
+import { Link, useNavigate, useFetcher } from '@remix-run/react'
 import { ReplyIcon } from '@heroicons/react/solid'
 import ago from 's-ago'
-import type { PostInfo } from '~/types'
 import { formatter } from '~/utils/postFormatter'
-import { classNames } from '~/utils/classNames'
+import { clsx } from '~/utils/classNames'
 import { VoteControls } from './Vote'
-import { DropdownControls } from './Dropdown'
+import { ContentDropdown } from './Dropdown'
 import { CreateCommentForm } from './CreateComment'
 import { ExclamationIcon } from '@heroicons/react/outline'
 import { Modal } from './Modal'
+import type { UserSession } from '~/utils/session.server'
+import type { PostInfo } from '~/types'
 
 export function Post({
   postId,
@@ -23,7 +24,7 @@ export function Post({
   currentUserVoted,
   currentUser,
 }: PostInfo & {
-  currentUser: null | { username: string; userId: string }
+  currentUser: null | UserSession
 }) {
   const [showCommentForm, setShowCommentForm] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -32,78 +33,91 @@ export function Post({
   const createdDate = new Date(createdAt)
   return (
     <>
-      <div className="mb-4 flex flex-row text-clip rounded-lg bg-gray-50 p-4 shadow dark:bg-gray-800 dark:text-gray-50">
-        <VoteControls type="post" voted={currentUserVoted} id={postId} score={score} />
-        <div className="ml-2 flex w-full flex-col justify-center">
-          <div className="flex flex-row">
-            <Link
-              to={`/p/${postId}`}
-              className="text-bold w-full text-xl text-gray-800 dark:text-gray-50"
-            >
-              {title}
-            </Link>
-          </div>
-          <div className="flex flex-row flex-wrap items-center gap-1 text-sm text-gray-600 dark:text-gray-400">
-            <span>
-              {'by '}
-              <Link to={`/u/${username}`} className="text-gray-900 dark:text-gray-50">
-                {username}
+      <div className="mb-4 rounded-lg bg-gray-100 shadow dark:bg-gray-800">
+        <div className="flex flex-row text-clip rounded-lg bg-gray-50 p-4 shadow-sm dark:bg-gray-700 dark:text-gray-50">
+          <VoteControls type="post" voted={currentUserVoted} id={postId} score={score} />
+          <div className="ml-2 flex w-full flex-col justify-center">
+            <div className="flex flex-row">
+              <Link
+                to={`/p/${postId}`}
+                className="w-full break-words text-xl font-medium text-gray-800 dark:text-gray-50"
+              >
+                {title}
               </Link>
-            </span>
-            <span>
-              <a title={createdDate.toLocaleString()} className="cursor-help underline">
-                {ago(createdDate)}
-              </a>
-            </span>
-            <span>
-              {'tagged '}
-              <TagList tags={tags} />
-            </span>
-            <span>
-              {'has '}
-              <Link to={`/p/${postId}`} className="text-gray-900 dark:text-gray-50">
-                {commentCount === 0 ? 'no' : commentCount}{' '}
-                {commentCount === 1 ? 'comment' : 'comments'}
-              </Link>
-            </span>
+            </div>
+
+            {body && (
+              <div className="prose max-w-none break-words dark:prose-invert">
+                {formatter(body)}
+              </div>
+            )}
           </div>
-          {body && (
-            <div className="prose prose-lg max-w-none dark:prose-invert">{formatter(body)}</div>
-          )}
+          <div className="flex flex-col justify-between">
+            <ContentDropdown
+              isOwner={username === currentUser?.username}
+              delete={() => setShowDeleteModal(true)}
+              edit={() => navigate(`/edit-post?id=${postId}`)}
+              share={() => {}}
+              favorite={() => {}}
+            />
+            {body && (
+              <button
+                className={clsx(
+                  'rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-300',
+                  showCommentForm &&
+                    'bg-gray-200 text-gray-700 outline outline-8 outline-gray-200 dark:bg-gray-600 dark:text-gray-400 dark:outline-gray-600',
+                )}
+                onClick={() => {
+                  if (currentUser) setShowCommentForm(s => !s)
+                  else navigate(`/login?redirectTo=/p/${postId}`)
+                }}
+              >
+                <ReplyIcon className="h-5 w-5" />
+              </button>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col justify-between">
-          <DropdownControls
-            id={postId}
-            isOwner={username === currentUser?.username}
-            delete={() => setShowDeleteModal(true)}
-            edit={() => navigate(`/edit-post?id=${postId}`)}
-          />
-          {body && (
-            <button
-              className={classNames(
-                'rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-300',
-                showCommentForm &&
-                  'bg-gray-200 text-gray-700 outline outline-8 outline-gray-200 dark:bg-gray-600 dark:text-gray-400 dark:outline-gray-600',
-              )}
-              onClick={() => {
-                if (currentUser) setShowCommentForm(s => !s)
-                else navigate(`/login?redirectTo=/p/${postId}`)
-              }}
+        <div className="flex flex-row flex-wrap items-center gap-1 px-4 py-0.5 text-sm font-light text-gray-600 dark:text-gray-400">
+          <span>
+            {'by '}
+            <Link
+              to={`/search?q=user:${username}`}
+              className="font-normal text-gray-900 dark:text-gray-50"
             >
-              <ReplyIcon className="h-5 w-5" />
-            </button>
-          )}
+              {username}
+            </Link>
+          </span>
+          <span>
+            <a
+              title={createdDate.toLocaleString()}
+              className="cursor-help underline hover:no-underline"
+            >
+              <time dateTime={createdDate.toLocaleString()}>{ago(createdDate)}</time>
+            </a>
+          </span>
+          <span>
+            {'tagged '}
+            <TagList tags={tags} />
+          </span>
+          <span>
+            {'has '}
+            <Link to={`/p/${postId}`} className="font-normal text-gray-900 dark:text-gray-50">
+              {commentCount === 0 ? 'no' : commentCount}{' '}
+              {commentCount === 1 ? 'comment' : 'comments'}
+            </Link>
+          </span>
         </div>
       </div>
       {showCommentForm && (
         <CreateCommentForm postId={postId} isDone={() => setShowCommentForm(false)} />
       )}
       <Modal
+        action="Delete"
         open={showDeleteModal}
         title="Delete post?"
         close={() => setShowDeleteModal(false)}
         confirmed={() => {
-          fetcher.submit({ id: postId }, { action: '/delete-post', method: 'post' })
+          fetcher.submit({ id: postId }, { action: '/api/delete-post', method: 'post' })
           setShowDeleteModal(false)
         }}
         danger
@@ -117,9 +131,9 @@ export function Post({
 
 function TagList({ tags }: { tags: string[] }) {
   return (
-    <div className="inline-flex flex-row flex-wrap gap-0.5">
+    <div className="inline-flex flex-row flex-wrap gap-1.5">
       {tags?.map(tag => (
-        <Tag key={tag} to={`/t/${tag}`} as={Link}>
+        <Tag key={tag} to={`/search?q=tags:${tag}`} as={Link}>
           {tag}
         </Tag>
       ))}
@@ -130,17 +144,17 @@ function TagList({ tags }: { tags: string[] }) {
 function Tag<E extends React.ElementType>({
   as: As,
   className,
+  children,
   ...props
 }: { as: E; className?: string } & React.ComponentPropsWithoutRef<E>) {
   // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   return (
-    //@ts-ignore
+    // @ts-expect-error i cant figure out how to type this
     <As
       {...props}
-      className={classNames(
-        'inline rounded-lg border border-gray-200 bg-gray-200 px-1 text-gray-900 hover:border-gray-500 dark:border-gray-700 dark:bg-gray-700 dark:text-gray-50',
-        className,
-      )}
-    />
+      className={clsx('inline font-normal text-gray-900 dark:text-gray-50', className)}
+    >
+      #{children}
+    </As>
   )
 }

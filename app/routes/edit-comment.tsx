@@ -1,9 +1,9 @@
-import { ActionFunction, json } from 'remix'
-import { db, sql } from '~/utils/db.server'
-import { requireUserId } from '~/utils/session.server'
+import { type ActionArgs, json } from '@remix-run/node'
+import { Comments } from '~/utils/db.server'
+import { requireUser } from '~/utils/session.server'
 
-export const action: ActionFunction = async ({ request }) => {
-  const userId = await requireUserId(request)
+export async function action({ request }: ActionArgs) {
+  const { userId } = await requireUser(request)
   const form = await request.formData()
   const id = form.get('id')
   const body = form.get('body')
@@ -13,12 +13,7 @@ export const action: ActionFunction = async ({ request }) => {
   }
 
   try {
-    const result = await db.one(sql`
-      update posts_comments
-      set body = ${body}
-      where user_id = ${userId} and comment_id = ${id}
-      returning *
-    `)
+    const result = await Comments.update({ body, userId, commentId: id })
     return result
   } catch (e) {
     console.error(e)

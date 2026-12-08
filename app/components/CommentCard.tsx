@@ -1,16 +1,17 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate, useFetcher } from 'remix'
+import { Link, useNavigate, useFetcher } from '@remix-run/react'
 import { ReplyIcon } from '@heroicons/react/solid'
 import ago from 's-ago'
 import { formatter } from '~/utils/postFormatter'
 import { Button, PostInput } from './Forms'
 import { CreateCommentForm } from './CreateComment'
-import { classNames } from '~/utils/classNames'
+import { clsx } from '~/utils/classNames'
 import { VoteControls } from './Vote'
-import { DropdownControls } from './Dropdown'
-import type { CommentInfo } from '../types'
+import { ContentDropdown } from './Dropdown'
+import { type CommentInfo } from '../types'
 import { Modal } from './Modal'
 import { ExclamationIcon } from '@heroicons/react/outline'
+import { UserSession } from '~/utils/session.server'
 
 export function Comment({
   commentId,
@@ -26,7 +27,7 @@ export function Comment({
   depth = 0,
   sortedBy,
 }: CommentInfo & {
-  currentUser: null | { username: string; userId: string }
+  currentUser: null | UserSession
   depth?: number
   sortedBy: 'popularity' | 'score' | 'createdAt'
 }) {
@@ -49,30 +50,14 @@ export function Comment({
   }, [editFetcher])
   return (
     <div
-      className={classNames(
-        'rounded-l-xl pt-1 pl-2 sm:rounded-r-xl',
-        depth % 2 ? 'bg-gray-50 dark:bg-gray-800' : 'bg-gray-100 dark:bg-gray-700',
+      className={clsx(
+        'rounded-lg py-1 pl-1 shadow-sm',
+        depth % 2 ? 'bg-gray-50 dark:bg-gray-700' : 'bg-gray-100 dark:bg-gray-800',
       )}
     >
-      <div className="flex flex-row p-1">
+      <div className="flex flex-row p-3">
         <VoteControls type="comment" voted={currentUserVoted} id={commentId} score={score} />
         <div className="w-full text-sm text-gray-600 dark:text-gray-400">
-          <span>
-            <a title={createdDate.toLocaleString()} className="cursor-help underline">
-              {ago(createdDate)}
-            </a>
-            {updatedAt !== createdAt && (
-              <span className="text-sm text-gray-500">(updated {ago(new Date(updatedAt))})</span>
-            )}
-          </span>
-          {username && (
-            <span>
-              {' by '}
-              <Link to={`/u/${username}`} className="text-gray-900 dark:text-gray-50">
-                {username}
-              </Link>
-            </span>
-          )}
           {showEditForm ? (
             <editFetcher.Form method="post" action="/edit-comment">
               <PostInput name="body" defaultValue={body} />
@@ -87,8 +72,8 @@ export function Comment({
                   {editFetcher.data?.formError
                     ? editFetcher.data?.formError
                     : editFetcher.data?.fieldError?.body
-                    ? editFetcher.data.fieldError.body
-                    : null}
+                      ? editFetcher.data.fieldError.body
+                      : null}
                 </div>
                 <div>
                   <Button type="submit" onClick={() => setShowEditForm(false)}>
@@ -102,18 +87,41 @@ export function Comment({
               <input type="hidden" name="id" value={commentId} />
             </editFetcher.Form>
           ) : (
-            <div className="prose max-w-none dark:prose-invert">{formatter(body)}</div>
+            <div className="prose max-w-none break-words dark:prose-invert">{formatter(body)}</div>
           )}
+          <span className="text-sm font-light">
+            <a
+              title={createdDate.toLocaleString()}
+              className="cursor-help underline hover:no-underline"
+            >
+              <time dateTime={createdDate.toLocaleString()}>{ago(createdDate)}</time>
+            </a>
+            {updatedAt !== createdAt && (
+              <span className="text-sm text-gray-500"> (updated {ago(new Date(updatedAt))})</span>
+            )}
+            {username && (
+              <span>
+                {' by '}
+                <Link
+                  to={`/search?q=user:${username}`}
+                  className="font-normal text-gray-900 dark:text-gray-50"
+                >
+                  {username}
+                </Link>
+              </span>
+            )}
+          </span>
         </div>
         <span className="flex flex-col justify-between">
-          <DropdownControls
-            id={commentId}
+          <ContentDropdown
             isOwner={username == currentUser?.username}
             delete={() => setShowDeleteModal(true)}
             edit={() => setShowEditForm(true)}
+            share={() => {}}
+            favorite={() => {}}
           />
           <button
-            className={classNames(
+            className={clsx(
               'rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-300',
               showCommentForm &&
                 'bg-gray-200 text-gray-700 outline outline-8 outline-gray-200 dark:bg-gray-600 dark:text-gray-400 dark:outline-gray-600',
@@ -134,7 +142,7 @@ export function Comment({
           isDone={() => setShowCommentForm(false)}
         />
       )}
-      <div className="flex flex-col pt-1 gap-2">
+      <div className="flex flex-col gap-2 pt-1">
         {children
           .slice(0)
           .sort((a, b) => b[sortedBy] - a[sortedBy])
@@ -149,11 +157,12 @@ export function Comment({
           ))}
       </div>
       <Modal
+        action="Delete"
         open={showDeleteModal}
         title="Delete comment?"
         close={() => setShowDeleteModal(false)}
         confirmed={() => {
-          deleteFetcher.submit({ id: commentId }, { action: '/delete-comment', method: 'post' })
+          deleteFetcher.submit({ id: commentId }, { action: '/api/delete-comment', method: 'post' })
           setShowDeleteModal(false)
         }}
         danger

@@ -2,13 +2,12 @@ const colors = require('tailwindcss/colors')
 
 module.exports = {
   content: ['./app/**/*.tsx'],
-  darkMode: 'media',
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        coolGray: colors.slate,
-        gray: colors.neutral,
-        brand: colors.emerald,
+        gray: colors.zinc,
+        primary: colors.sky,
       },
     },
   },

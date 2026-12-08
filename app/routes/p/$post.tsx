@@ -1,46 +1,25 @@
-import { useLoaderData, LoaderFunction, json } from 'remix'
+import { useLoaderData } from '@remix-run/react'
+import { type LoaderArgs, json } from '@remix-run/node'
 import { useState } from 'react'
 import { Comment } from '~/components/CommentCard'
 import { Post } from '~/components/PostCard'
-import { db, sql } from '~/utils/db.server'
+import { Posts } from '~/utils/db.server'
 import { getUser } from '~/utils/session.server'
-import type { PostInfo, CommentInfo } from '~/types'
 import { Layout } from '~/components/Layout'
 import { SelectMenu } from '~/components/Forms'
-import { Modal } from '~/components/Modal'
 
-type DbRequest = PostInfo & {
-  comments: CommentInfo[]
-}
-
-type LoaderData = {
-  post: null | DbRequest
-  user: {
-    userId: string
-    username: string
-  } | null
-}
-
-export const loader: LoaderFunction = async ({ request, params }) => {
+export async function loader({ request, params }: LoaderArgs) {
   const user = await getUser(request)
-  try {
-    const post = await db.one<DbRequest>(
-      sql`select * from get_post_with_comments(
-        ${params.post},
-        ${user?.userId ?? null}
-      )`,
-    )
-    return json<LoaderData>({ user, post })
-  } catch (e) {
-    return json<LoaderData>({ user, post: null }, 404)
-  }
+  if (!params.post) throw json({ user })
+  const post = await Posts.withComments({ postId: params.post, currentUser: user })
+  return json({ user, post })
 }
 
 const SortNames = {
   popularity: 'Popularity',
   score: 'Score',
   createdAt: 'Newest',
-}
+} as const
 
 const sortItems = Object.entries(SortNames).map(([value, label]) => ({ label, value })) as Array<{
   label: string
@@ -49,7 +28,7 @@ const sortItems = Object.entries(SortNames).map(([value, label]) => ({ label, va
 
 export default function PostPage() {
   const [commentSort, setCommentSort] = useState<keyof typeof SortNames>('popularity')
-  const { user, post } = useLoaderData<LoaderData>()
+  const { user, post } = useLoaderData<typeof loader>()
   return (
     <Layout user={user}>
       {!post ? (
@@ -62,6 +41,8 @@ export default function PostPage() {
               <div>
                 <span>sort comments</span>
                 <SelectMenu
+                  name="sort"
+                  id="comment_sort"
                   items={sortItems}
                   selected={commentSort}
                   setSelected={sort => setCommentSort(sort)}

@@ -1,0 +1,6 @@
+[sqlfluff]
+dialect = postgres
+
+[sqlfluff:rules]
+tab_space_size = 2
+capitalisation_policy = lower

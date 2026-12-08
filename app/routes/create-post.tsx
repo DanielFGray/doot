@@ -3,57 +3,45 @@ import {
   Form,
   useLoaderData,
   useActionData,
-  ActionFunction,
-  LoaderFunction,
+} from '@remix-run/react'
+import {
   redirect,
   json,
-} from 'remix'
+  type ActionArgs,
+  type LoaderArgs,
+} from '@remix-run/node'
 import { CreatePostForm } from '~/components/CreatePost'
 import { Button } from '~/components/Forms'
 import { Layout } from '~/components/Layout'
-import { db, sql } from '~/utils/db.server'
-import { UserSession, getUser } from '~/utils/session.server'
-
-type LoaderData = {
-  user: UserSession
-}
-
-export const loader: LoaderFunction = async ({ request }) => {
-  const user = await getUser(request)
-  if (!user) {
-    return redirect('/login?redirectTo=/')
-  }
-  return json<LoaderData>({ user })
-}
+import { Posts } from '~/utils/db.server'
+import { getUser } from '~/utils/session.server'
+import { validatePost, normalizePostTags } from '~/utils/validators'
 
 type Fields = { title?: string; body?: string; tags?: string }
 
+export async function loader({ request }: LoaderArgs) {
+  const user = await getUser(request)
+  if (!user) throw redirect('/login?redirectTo=/')
+  return json({ user })
+}
+
 export default function CreatePostPage() {
-  const { user } = useLoaderData<LoaderData>()
-  const actionData = useActionData()
-  const [stateErrors, setFieldErrors] = useState<Fields>(actionData)
-  const fieldErrors = { ...(actionData?.fieldErrors ?? {}), ...stateErrors }
+  const { user } = useLoaderData<typeof loader>()
+  const actionData = useActionData<typeof action>()
+  const [stateErrors, setFieldErrors] = useState<undefined | Fields>(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined)
+  const fieldErrors = { ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}), ...stateErrors }
   return (
     <Layout user={user}>
       <Form
         method="post"
-        action="/create-post"
-        className="mx-auto flex h-full max-w-7xl flex-col divide-y divide-gray-200 divide-gray-200 px-4 dark:divide-gray-700 sm:px-6"
+        className="mx-auto h-full max-w-7xl px-4 sm:px-6"
         onSubmit={ev => {
-          const form = Object.fromEntries(new FormData(ev.currentTarget).entries())
-          const title = form['title']
-          const body = form['body']
-          const tags = form['tags']
-          if (typeof title !== 'string' || typeof body !== 'string' || typeof tags !== 'string')
-            return badRequest({ formError: 'Form not submitted correctly.' })
-
-          const tagList = normalizeTags(tags)
-
-          const fieldErrors = {
-            title: validateTitle(title),
-            body: validateBody(body),
-            tags: validateTags(tagList),
+          const { title, body, tags } = Object.fromEntries(new FormData(ev.currentTarget))
+          if (typeof title !== 'string' || typeof body !== 'string' || typeof tags !== 'string') {
+            return json({ formError: 'Form not submitted correctly.' })
           }
+          const tagList = normalizePostTags(tags)
+          const fieldErrors = validatePost({ title, body, tags: tagList })
           const hasError = Object.values(fieldErrors).some(Boolean)
           if (hasError) {
             ev.preventDefault()
@@ -62,7 +50,7 @@ export default function CreatePostPage() {
         }}
       >
         <CreatePostForm fieldErrors={fieldErrors} />
-        <div className="justify-end gap-2 py-4">
+        <div className="py-4">
           <Button type="submit" primary>
             Create Post
           </Button>
@@ -72,79 +60,30 @@ export default function CreatePostPage() {
   )
 }
 
-const badRequest = (data: { formError: string } | { message: string }) =>
-  json(data, { status: 400 })
-
-function validateTitle(title: string) {
-  if (title.length < 1) {
-    return 'Title must not not empty'
-  }
-  if (title.length > 140) {
-    return 'Title must be less than 100 characters long'
-  }
-}
-
-function validateBody(body: string) {
-  if (body.length < 1) {
-    return 'Body must not not empty'
-  }
-  if (body.length > 2000) {
-    return 'Body must be less than 2000 characters long'
-  }
-}
-
-function validateTags(tags: string[]) {
-  if (tags.length > 5 || tags.length < 1) {
-    return 'Must have between 1 and 5 tags'
-  }
-  if (tags.some(tag => tag.length > 64)) {
-    return 'Tags must be less than 64 characters long'
-  }
-}
-
-export const normalizeTags = (tagList: string) =>
-  Array.from(new Set(tagList.split(/,\s*/).filter(Boolean)))
-export const validator = {
-  title: validateTitle,
-  body: validateBody,
-  tags: validateTags,
-}
-
-export const action: ActionFunction = async ({ request }) => {
+export async function action({ request }: ActionArgs) {
   const user = await getUser(request)
 
-  if (!user) throw badRequest({ message: 'You must be logged in to create a new post' })
-  const { userId } = user
+  if (!user) throw json({ message: 'You must be logged in to create a new post' })
   const form = await request.formData()
   const title = form.get('title')
   const body = form.get('body')
-  const tags = form.get('tags')
-  if (typeof title !== 'string' || typeof body !== 'string' || typeof tags !== 'string')
-    return badRequest({ formError: 'Form not submitted correctly.' })
-
-  const tagList = normalizeTags(tags)
-  const fields = { title, body, tags }
-  const fieldErrors = {
-    title: validateTitle(title),
-    body: validateBody(body),
-    tags: validateTags(tagList),
+  const tagstr = form.get('tags') || ''
+  if (typeof title !== 'string' || typeof body !== 'string' || typeof tagstr !== 'string') {
+    return json({ formError: 'Form not submitted correctly.' })
   }
+
+  const tags = normalizePostTags(tagstr)
+  const fields = { title, body, tags }
+  const fieldErrors = validatePost(fields)
   const hasError = Object.values(fieldErrors).some(Boolean)
   if (hasError) return json({ fieldErrors, fields })
 
   try {
-    const post = await db.maybeOne<{ postId: string }>(sql`
-      select * from create_post(
-        ${title},
-        ${body},
-        ${sql.array(tagList, sql`tag[]`)},
-        ${userId}
-      ) as post_id
-    `)
-    if (!post) throw badRequest({ formError: 'Something went wrong.' })
+    const post = await Posts.create({ userId: user.userId, title, body, tags })
+    if (!post) throw json({ formError: 'Something went wrong.' }, 500)
     return redirect(`/p/${post.postId}`)
   } catch (e) {
-    console.log(e)
-    return badRequest({ formError: 'Something went wrong.' })
+    console.error(e)
+    return json({ formError: 'Something went wrong.' })
   }
 }

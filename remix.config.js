@@ -1,6 +1,4 @@
-/**
- * @type {import('@remix-run/dev/config').AppConfig}
- */
+/** @type {import('@remix-run/dev/config').AppConfig} */
 module.exports = {
   appDirectory: 'app',
   assetsBuildDirectory: 'public/build',
@@ -8,4 +6,7 @@ module.exports = {
   serverBuildDirectory: 'server/build',
   devServerPort: 8002,
   ignoredRouteFiles: ['.*'],
+  future: {
+    unstable_tailwind: true,
+  },
 }

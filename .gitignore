@@ -4,3 +4,5 @@ node_modules
 public/build
 server/build
 app/styles/tailwind.css
+.eslintcache
+db/data_dump.sql

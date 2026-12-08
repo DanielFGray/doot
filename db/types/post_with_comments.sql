@@ -1,0 +1,14 @@
+-- drop-code drop type post_with_comments
+create type post_with_comments as (
+  "postId" text,
+  tags tag[],
+  title text,
+  body text,
+  username citext,
+  score int,
+  "createdAt" timestamptz,
+  "updatedAt" timestamptz,
+  "currentUserVoted" vote_type,
+  "commentCount" int,
+  comments json
+);

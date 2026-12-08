@@ -1,11 +1,22 @@
 version: '3.8'
 
 services:
+  doot:
+    build: .
+    restart: unless-stopped
+    ports:
+      - 3000:3000
+    networks:
+      - appnet
+
   db:
     # image: postgres:alpine
     build: postgres/
     command:
-      postgres -c shared_preload_libraries=pg_stat_statements -c pg_stat_statements.track=all
+      postgres
+        -c shared_preload_libraries=pg_stat_statements
+        -c pg_stat_statements.track=all
+        -c log_destination=stderr
     environment:
       - POSTGRES_USER=${ROOT_DATABASE_USER}
       - POSTGRES_PASSWORD=${ROOT_DATABASE_PASSWORD}
@@ -17,6 +28,17 @@ services:
       - appnet
     ports:
       - 5432:5432
+
+  migrations:
+    image: amacneil/dbmate
+    volumes:
+      - ./migrations:/db/migrations
+    networks:
+      - appnet
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgres://${DATABASE_OWNER}:${DATABASE_OWNER_PASSWORD}@db:5432/${DATABASE_NAME}?sslmode=disable
 
 networks:
   appnet:

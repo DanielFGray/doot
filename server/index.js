@@ -21,18 +21,17 @@ app.use(morgan(MODE === 'development' ? 'dev' : 'combined'))
 app.all(
   '*',
   MODE === 'production'
-    ? createRequestHandler({ build: require('./build') })
-    : (req, res, next) => {
-        purgeRequireCache()
-        const build = require('./build')
-        return createRequestHandler({ build, mode: MODE })(req, res, next)
-      },
+    ? createRequestHandler({ build: require('./build/index.js') })
+    : async (req, res, next) => {
+      purgeRequireCache()
+      const build = require('./build/index.js')
+      return createRequestHandler({ build, mode: MODE })(req, res, next)
+    },
 )
 
 app.listen(port, () => {
   console.log(`Express server listening on port ${port}`)
 })
-
 ////////////////////////////////////////////////////////////////////////////////
 function purgeRequireCache() {
   // purge require cache on requests for "server side HMR" this won't let
