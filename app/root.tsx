@@ -42,6 +42,7 @@ export default function App() {
         <Links />
       </head>
       <body>
+        {/* oxlint-disable-next-line react/hooks -- react-aria calls useHref as a hook during render; its router integration takes the hook itself */}
         <RouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
           <div className="flex min-h-dvh flex-col lg:h-dvh lg:flex-row">
             <Rail user={user} />
