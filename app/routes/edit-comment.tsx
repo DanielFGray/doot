@@ -8,7 +8,7 @@ import type { Route } from './+types/edit-comment'
 export async function action({ request, context }: Route.ActionArgs) {
   const user = requireUser(context, request)
   const form = await readForm(request, Schema.Struct({ id: Schema.String, body: Schema.String }))
-  if (form._tag === 'None') return data({ body: 'Invalid request' }, { status: 400 })
+  if (form._tag === 'None') return data({ formError: 'Invalid request' }, { status: 400 })
   return run(
     context,
     Comments.use(comments =>
@@ -16,7 +16,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     ).pipe(
       Effect.map(commentId => ({ commentId })),
       Effect.catchTag('CommentNotFound', () =>
-        Effect.succeed(data({ body: 'Comment not found' }, { status: 404 })),
+        Effect.succeed(data({ formError: 'Comment not found' }, { status: 404 })),
       ),
     ),
   )

@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Link as AriaLink } from 'react-aria-components'
-import { ExclamationIcon } from '@heroicons/react/outline'
 import { Link, useFetcher, useLocation, useNavigate } from 'react-router'
 import { tv } from 'tailwind-variants'
-import { CreateCommentForm } from '~/components/CreateComment'
-import { Modal } from '~/components/Modal'
+import { CommentForm } from '~/components/thread/CommentForm'
+import { ConfirmDialog } from '~/components/thread/ConfirmDialog'
 import type { SessionUser } from '~/server/sessions.server'
 import type { PostInfo } from '~/types'
 import { formatter } from '~/utils/postFormatter'
@@ -117,8 +116,17 @@ export function PostArticle({
           </>
         )}
       </div>
-      {replying && <CreateCommentForm postId={post.postId} isDone={() => setReplying(false)} />}
-      <Modal
+      {replying && (
+        <CommentForm
+          kind="create"
+          postId={post.postId}
+          label="Add a comment"
+          submitLabel="Comment"
+          onDone={() => setReplying(false)}
+          onCancel={() => setReplying(false)}
+        />
+      )}
+      <ConfirmDialog
         action="Delete"
         open={confirmDelete}
         title="Delete post?"
@@ -128,10 +136,9 @@ export function PostArticle({
           setConfirmDelete(false)
         }}
         danger
-        icon={ExclamationIcon}
       >
         Are you sure you want to delete your post?
-      </Modal>
+      </ConfirmDialog>
     </article>
   )
 }
