@@ -1,7 +1,9 @@
 import { ToggleButton } from 'react-aria-components'
 import { useFetcher } from 'react-router'
 import { tv } from 'tailwind-variants'
+import { optimistic } from '~/utils/optimistic'
 import { Icon } from './Icon'
+import { useActionToast } from './Toasts'
 
 type Target = { type: 'post' | 'comment'; id: string }
 
@@ -12,8 +14,8 @@ type Target = { type: 'post' | 'comment'; id: string }
  */
 export function useSave({ type, id }: Target, saved: boolean) {
   const fetcher = useFetcher()
-  const pending = fetcher.formData?.get('saved')
-  const current = pending == null ? saved : pending === 'true'
+  useActionToast(fetcher)
+  const current = optimistic(saved, fetcher.formData?.get('saved'), field => field === 'true')
   const toggle = () =>
     void fetcher.submit(
       { id, type, saved: String(!current) },

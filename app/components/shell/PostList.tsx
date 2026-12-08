@@ -25,6 +25,7 @@ import type { RankedPost } from '~/types'
 import { Icon } from './Icon'
 import { usePrefs } from './prefs'
 import { SaveButton } from './SaveToggle'
+import { useActionToast } from './Toasts'
 
 type ListPost = typeof RankedPost.Type
 
@@ -86,9 +87,9 @@ export function PostList({
         ctrlKey: e.ctrlKey,
         metaKey: e.metaKey,
         altKey: e.altKey,
-        // Typing, open menus and dialogs keep their own keys.
+        // Typing, open menus, dialogs and toasts keep their own keys.
         targetIsEditable: !!target?.closest(
-          'input, textarea, select, [contenteditable], [role=menu], [role=dialog]',
+          'input, textarea, select, [contenteditable], [role=menu], [role=dialog], [role=alertdialog]',
         ),
         defaultPrevented: e.defaultPrevented,
       })
@@ -192,9 +193,10 @@ export function PostList({
   )
 }
 
-/** Upvote toggle. Signed-out visitors are sent to the login page by the vote action. */
+/** Upvote toggle. A failed vote, such as a signed-out one, shows a toast. */
 function VoteButton({ post }: { post: ListPost }) {
   const vote = useFetcher()
+  useActionToast(vote)
   const upvoted = post.currentUserVoted === 'up'
   return (
     <vote.Form method="post" action="/api/vote" className="contents">

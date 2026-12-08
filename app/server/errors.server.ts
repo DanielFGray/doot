@@ -13,6 +13,9 @@ export class CommentNotFound extends Schema.TaggedError<CommentNotFound>()('Comm
   commentId: Schema.String,
 }) {}
 
+/** An action that needs a login arrived without a valid session. */
+export class NotSignedIn extends Schema.TaggedError<NotSignedIn>()('NotSignedIn', {}) {}
+
 export class UsernameTaken extends Schema.TaggedError<UsernameTaken>()('UsernameTaken', {
   username: Schema.String,
 }) {}

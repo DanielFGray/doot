@@ -187,3 +187,19 @@
     animation: none !important;
   }
 }
+
+/* Toasts slide up and fade in; reduced motion shows them at once. */
+@keyframes toast-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.toast {
+  animation: toast-in 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

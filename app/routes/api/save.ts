@@ -1,8 +1,8 @@
 import { Effect, Schema } from 'effect'
-import { data } from 'react-router'
 import { readForm } from '~/server/forms.server'
-import { requireUser, run } from '~/server/runtime.server'
+import { runAction, signedInUser } from '~/server/runtime.server'
 import { Saves } from '~/server/saves.server'
+import { invalidRequest } from '~/utils/actionResult'
 import type { Route } from './+types/save'
 
 const SaveForm = Schema.Struct({
@@ -12,19 +12,18 @@ const SaveForm = Schema.Struct({
 })
 
 export async function action({ request, context }: Route.ActionArgs) {
-  const user = requireUser(context, request)
   const form = await readForm(request, SaveForm)
-  if (form._tag === 'None') throw data('Invalid parameters', { status: 400 })
+  if (form._tag === 'None') return invalidRequest
   const { id, type } = form.value
   const saved = form.value.saved === 'true'
 
-  await run(
+  return runAction(
     context,
     Effect.gen(function* () {
+      const user = yield* signedInUser(context)
       const saves = yield* Saves
       if (type === 'post') yield* saves.post(user.userId, id, saved)
       else yield* saves.comment(user.userId, id, saved)
     }),
   )
-  return null
 }
