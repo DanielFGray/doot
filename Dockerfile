@@ -1,47 +1,24 @@
-FROM node:18 as base
-
-FROM base as deps
-
-RUN mkdir /app
+# syntax=docker/dockerfile:1
+FROM oven/bun:1.4.5 AS base
 WORKDIR /app
 
-ADD package.json yarn.lock ./
-RUN yarn install
+# Production dependencies only.
+FROM base AS prod-deps
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
 
-# Setup production node_modules
-FROM base as production-deps
+# Full dependencies, then the client and server build.
+FROM base AS build
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
+COPY . .
+RUN bun run build
 
-ENV NODE_ENV production
-
-RUN mkdir /app
-WORKDIR /app
-
-COPY --from=deps /app/node_modules /app/node_modules
-ADD package.json yarn.lock ./
-RUN yarn install --production
-
-# Build the app
-FROM base as build
-
-RUN mkdir /app
-WORKDIR /app
-
-COPY --from=deps /app/node_modules /app/node_modules
-
-ADD . .
-RUN yarn build
-
-# Finally, build the production image with minimal footprint
-FROM base
-
-ENV NODE_ENV production
-
-RUN mkdir -p /app/build
-WORKDIR /app
-
-COPY --from=production-deps /app/node_modules /app/node_modules
-COPY --from=build /app/build /app/build
-COPY --from=build /app/public /app/public
-ADD . .
-
-CMD ["yarn", "start"]
+FROM base AS runtime
+ENV NODE_ENV=production
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/build ./build
+COPY package.json server.ts ./
+USER bun
+EXPOSE 3000
+CMD ["bun", "server.ts"]

@@ -1,9 +1,18 @@
-node_modules
-.cache
-.git
+# Secrets and real user data
 .env
 .env.*
+db/data_dump.sql
+
+# Dependencies and build outputs
+node_modules
+build
+.react-router
+.cache
 .eslintcache
 public/build
-server/build
-db/data_dump.sql
+
+# VCS and tooling
+.git
+.claude
+Dockerfile
+.dockerignore
