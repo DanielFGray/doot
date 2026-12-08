@@ -1,11 +1,25 @@
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 @import 'tailwindcss' source(none);
 
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
-@plugin '@danielfgray/tw-heropatterns';
 
-/* Dark mode follows the `dark` class on <html> (set by the script in root.tsx), not the OS setting. */
-@custom-variant dark (&:where(.dark, .dark *));
+/*
+ * Dark mode. The server puts `dark` or `light` on <html> from the theme cookie.
+ * With neither class the page follows prefers-color-scheme, so the first paint
+ * is right without a script. `dark:` utilities and the token blocks below share this rule.
+ */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not(.light, .light *)) {
+      @slot;
+    }
+  }
+}
 
 @source './**/*.tsx';
 
@@ -24,14 +38,26 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200);
+    border-color: var(--color-line);
   }
 }
 
 @theme {
   --font-sans:
-    ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-    'Noto Color Emoji';
+    'Geist Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+
+  /* Semantic colors: values live in the theme blocks below. */
+  --color-canvas: var(--canvas);
+  --color-rail: var(--rail);
+  --color-pane: var(--pane);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-sel: var(--sel);
+  --color-accent: var(--accent);
+  --color-link: var(--link);
 
   --color-gray-50: #fafafa;
   --color-gray-100: #f4f4f5;
@@ -45,15 +71,67 @@
   --color-gray-900: #18181b;
   --color-gray-950: #09090b;
 
-  --color-primary-50: #f0f9ff;
-  --color-primary-100: #e0f2fe;
-  --color-primary-200: #bae6fd;
-  --color-primary-300: #7dd3fc;
-  --color-primary-400: #38bdf8;
-  --color-primary-500: #0ea5e9;
-  --color-primary-600: #0284c7;
-  --color-primary-700: #0369a1;
-  --color-primary-800: #075985;
-  --color-primary-900: #0c4a6e;
-  --color-primary-950: #082f49;
+  --color-primary-50: #effafb;
+  --color-primary-100: #d5f1f3;
+  --color-primary-200: #aee3e8;
+  --color-primary-300: #7acfd6;
+  --color-primary-400: #3cc7d3;
+  --color-primary-500: #1a9aa5;
+  --color-primary-600: #0e7c86;
+  --color-primary-700: #0f6169;
+  --color-primary-800: #124e55;
+  --color-primary-900: #134148;
+  --color-primary-950: #07292e;
+}
+
+/* Light palette (the default) and the dark palette, from the Split view design. */
+:root {
+  color-scheme: light dark;
+  --canvas: #ffffff;
+  --rail: #f3f6f7;
+  --pane: #f8fafa;
+  --line: #dde5e7;
+  --ink: #13191b;
+  --muted: #566468;
+  --sel: #e3eef0;
+  --accent: #0e7c86;
+  --link: #0e7c86;
+}
+
+:root.light {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --canvas: #0d1112;
+  --rail: #0a0e0f;
+  --pane: #11171a;
+  --line: #223034;
+  --ink: #e4ecee;
+  --muted: #93a3a8;
+  --sel: #18252a;
+  --link: #3cc7d3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --canvas: #0d1112;
+    --rail: #0a0e0f;
+    --pane: #11171a;
+    --line: #223034;
+    --ink: #e4ecee;
+    --muted: #93a3a8;
+    --sel: #18252a;
+    --link: #3cc7d3;
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+  }
 }
