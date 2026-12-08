@@ -17,6 +17,7 @@ export const iconPaths = {
   up: 'm6 15 6-6 6 6',
   down: 'm6 9 6 6 6-6',
   back: 'M15 18l-6-6 6-6',
+  close: 'M6 6l12 12M18 6L6 18',
 } as const
 
 export function Icon({

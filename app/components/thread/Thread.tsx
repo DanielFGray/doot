@@ -14,6 +14,8 @@ import {
 import { formatter } from '~/utils/postFormatter'
 import { shortAge } from '~/utils/posts'
 import { useSave } from '~/components/shell/SaveToggle'
+import { useActionToast } from '~/components/shell/Toasts'
+import { optimistic } from '~/utils/optimistic'
 import { CommentForm } from './CommentForm'
 import { ConfirmDialog } from './ConfirmDialog'
 
@@ -75,13 +77,11 @@ function ThreadComment({
   const deleted = isDeleted(comment)
   const isOwner = !deleted && comment.username === currentUser?.username
   // Optimistic: the submitted vote shows at once, then the loader's value replaces it.
-  const pending = vote.formData?.get('vote')
-  const voted =
-    pending === undefined || pending === null
-      ? comment.currentUserVoted
-      : pending === 'up'
-        ? 'up'
-        : null
+  const voted = optimistic(comment.currentUserVoted, vote.formData?.get('vote'), field =>
+    field === 'up' ? ('up' as const) : null,
+  )
+  useActionToast(vote)
+  useActionToast(remove)
   const score = scoreAfterVote(comment.score, comment.currentUserVoted, voted)
   const edited = comment.updatedAt.getTime() !== comment.createdAt.getTime()
 

@@ -10,6 +10,7 @@ import { formatter } from '~/utils/postFormatter'
 import { feedBase, shortAge } from '~/utils/posts'
 import { Icon } from './Icon'
 import { SaveButton } from './SaveToggle'
+import { useActionToast } from './Toasts'
 
 const action = tv({
   base: 'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-transparent px-3.5 text-ink no-underline outline-none hover:bg-sel/50 focus-visible:ring-2 focus-visible:ring-accent',
@@ -32,6 +33,9 @@ export function PostArticle({
   const base = feedBase(pathname)
   const vote = useFetcher()
   const remove = useFetcher()
+  useActionToast(vote)
+  // The post is gone once its delete succeeds, so leave its page.
+  useActionToast(remove, () => void navigate(base || '/'))
   const upvoted = post.currentUserVoted === 'up'
   const isOwner = post.username === currentUser?.username
   return (

@@ -114,6 +114,37 @@ the control flips at once. The control is a react-aria `ToggleButton` labelled "
 pane, and a text button ("Save" / "Saved") in each comment's action row. Signed-out
 users see none.
 
+## Action results and toasts
+
+Every fetcher action under `/api` (save, vote, delete post, delete comment) returns one
+`ActionResult` (`utils/actionResult.ts`): `{ ok: true, message? }`, or `{ ok: false, code,
+message }` with `message` written for the user and `code` one of `signed-out`,
+`not-found`, `unavailable`, `invalid`. `runAction` (`server/runtime.server.ts`) runs the
+effect and maps only the expected typed errors (`NotSignedIn`, `PostNotFound`,
+`CommentNotFound`, `DatabaseError`) to a failure result; anything else still throws to the
+error boundary. The actions no longer redirect a signed-out user to `/login`: they answer
+`signed-out`. A successful vote still redirects to the referring page, so it works without
+JavaScript; only its failures return a result.
+
+On the client, `useActionToast(fetcher, onOk?)` (`components/shell/Toasts.tsx`) decodes
+the fetcher's data with `decodeActionResult` and queues a toast once per submission. It
+fires when the action answers, before the loaders revalidate, because a deleted comment's
+row (and its fetcher) is gone after revalidation. A success shows a toast only when it has
+a message (the deletes do; save and vote show their state on the control). A `signed-out`
+failure adds a "Log in" link back to the current page. The delete-post fetcher's `onOk`
+leaves the post's page.
+
+The toast region is a react-aria `ToastRegion` in the root layout, fed by one app-wide
+queue (so a toast outlives the component that raised it). It is a labelled live region
+announced to screen readers and does not take focus: F6 moves focus into it, Tab reaches a
+toast and its Dismiss button. Errors stay 8s, confirmations 5s. The feed's key handler
+ignores keys from inside `[role=alertdialog]`, which toasts are. `prefers-reduced-motion`
+turns off the slide-in.
+
+The optimistic rule for save and comment votes ("the pending form value overrides the
+loaded value") lives in `utils/optimistic.ts`. After a failed post nothing is pending, so
+the control shows the stored state again.
+
 ## Theme and density
 
 Both are cookies, written by the `/prefs` resource route and read in the root loader,

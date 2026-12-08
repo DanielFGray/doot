@@ -11,6 +11,7 @@ import {
   useNavigate,
   type Location,
 } from 'react-router'
+import { Toasts } from '~/components/shell/Toasts'
 import { Rail } from '~/components/shell/Rail'
 import { usePrefs } from '~/components/shell/prefs'
 import { parsePrefs } from '~/utils/prefs'
@@ -55,6 +56,7 @@ export default function App() {
               <Outlet />
             </div>
           </div>
+          <Toasts />
         </RouterProvider>
         {/* Opening or closing a thread keeps the feed's scroll below 1024px, where the page itself scrolls. */}
         <ScrollRestoration getKey={scrollKey} />

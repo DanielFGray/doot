@@ -1,5 +1,11 @@
 import { Effect, Layer, ManagedRuntime, Option, Result } from 'effect'
-import type { CommentNotFound, DatabaseError, PostNotFound } from './errors.server'
+import {
+  NotSignedIn,
+  type CommentNotFound,
+  type DatabaseError,
+  type PostNotFound,
+} from './errors.server'
+import { failureResult, ok, type ActionResult } from '~/utils/actionResult'
 import {
   createContext,
   redirect,
@@ -9,7 +15,7 @@ import {
 import { Posts } from './posts.server'
 import { Saves } from './saves.server'
 import { Comments } from './comments.server'
-import { Sessions, type Session } from './sessions.server'
+import { Sessions, type Session, type SessionUser } from './sessions.server'
 import { Users } from './users.server'
 import { Votes } from './votes.server'
 
@@ -78,6 +84,34 @@ export async function run<A>(
     throw new Response('Database unavailable', { status: 503 })
   }
   throw new Response('Not found', { status: 404 })
+}
+
+/**
+ * Run a fetcher action's effect and answer with an `ActionResult`. Unlike `run`, the
+ * expected failures (no login, unknown post or comment, database down) become results the
+ * client shows as a toast, so a failed action leaves the page in place.
+ */
+export async function runAction(
+  context: Readonly<RouterContextProvider>,
+  effect: Effect.Effect<
+    unknown,
+    NotSignedIn | DatabaseError | PostNotFound | CommentNotFound,
+    Layer.Success<typeof AppLayer>
+  >,
+  message?: string,
+): Promise<ActionResult> {
+  const result = await context.get(runtimeContext).runPromise(Effect.result(effect))
+  if (Result.isSuccess(result)) return ok(message)
+  if (result.failure._tag === 'DatabaseError') console.error(result.failure)
+  return failureResult(result.failure._tag)
+}
+
+/** The logged-in user, or a `NotSignedIn` failure for `runAction` to report. */
+export function signedInUser(
+  context: Readonly<RouterContextProvider>,
+): Effect.Effect<SessionUser, NotSignedIn> {
+  const user = getUser(context)
+  return user ? Effect.succeed(user) : Effect.fail(new NotSignedIn())
 }
 
 /**
