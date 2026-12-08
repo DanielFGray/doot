@@ -49,6 +49,7 @@ acceptance cases for those features in the stompbox parser.
 - `top` is the vote score and `hot` is `post_popularity`.
 - Every sort pages by keyset, with the row id as the tie-breaker.
 - Results highlight matching words with `ts_headline`.
+- No typo correction, matching the shared module.
 
 ## Pages built on search
 
