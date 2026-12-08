@@ -11,7 +11,7 @@ import type { Route } from './+types/login'
 export default function Login({ actionData }: Route.ComponentProps) {
   const [searchParams] = useSearchParams()
   return (
-    <Layout user={null}>
+    <Layout>
       <Form
         method="post"
         className="mx-auto max-w-xl space-y-8 *:not-first:border-t *:not-first:border-gray-200 rounded-lg bg-gray-100 p-8 dark:*:not-first:border-gray-900 dark:bg-gray-800"

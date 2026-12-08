@@ -1,4 +1,18 @@
-import { Links, Meta, Outlet, Scripts, ScrollRestoration, isRouteErrorResponse } from 'react-router'
+import { RouterProvider } from 'react-aria-components'
+import {
+  Links,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  isRouteErrorResponse,
+  useHref,
+  useLoaderData,
+  useNavigate,
+} from 'react-router'
+import { Rail } from '~/components/shell/Rail'
+import { usePrefs } from '~/components/shell/prefs'
+import { parsePrefs } from '~/utils/prefs'
 import type { Route } from './+types/root'
 import { appMiddleware, getUser } from '~/server/runtime.server'
 
@@ -10,57 +24,32 @@ export const meta: Route.MetaFunction = () => [{ title: 'doot' }]
 
 export const middleware: Route.MiddlewareFunction[] = [appMiddleware]
 
-export function loader({ context }: Route.LoaderArgs) {
-  return { user: getUser(context) }
+export function loader({ context, request }: Route.LoaderArgs) {
+  return { user: getUser(context), prefs: parsePrefs(request.headers.get('Cookie')) }
 }
 
-const modeScript = `
-  let darkModeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
-
-  updateMode()
-  darkModeMediaQuery.addEventListener('change', updateModeWithoutTransitions)
-  window.addEventListener('storage', updateModeWithoutTransitions)
-
-  function updateMode() {
-    let isSystemDarkMode = darkModeMediaQuery.matches
-    let isDarkMode = window.localStorage.isDarkMode === 'true' || (!('isDarkMode' in window.localStorage) && isSystemDarkMode)
-
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-
-    if (isDarkMode === isSystemDarkMode) {
-      delete window.localStorage.isDarkMode
-    }
-  }
-
-  function disableTransitionsTemporarily() {
-    document.documentElement.classList.add('**:transition-none!')
-    window.setTimeout(() => {
-      document.documentElement.classList.remove('**:transition-none!')
-    }, 0)
-  }
-
-  function updateModeWithoutTransitions() {
-    disableTransitionsTemporarily()
-    updateMode()
-  }
-`
-
 export default function App() {
+  const navigate = useNavigate()
+  const { theme } = usePrefs()
+  const { user } = useLoaderData<typeof loader>()
   return (
-    <html lang="en">
+    // No class means "follow the system": tailwind.css handles that case with a media query.
+    <html lang="en" className={theme ?? undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
-        <script dangerouslySetInnerHTML={{ __html: modeScript }} />
         <Meta />
         <Links />
       </head>
-      <body className="bg-gray-200 text-black dark:bg-gray-900 dark:text-gray-300">
-        <Outlet />
+      <body>
+        <RouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
+          <div className="flex min-h-dvh flex-col lg:h-dvh lg:flex-row">
+            <Rail user={user} />
+            <div className="flex min-w-0 flex-1 flex-col lg:h-dvh lg:overflow-y-auto">
+              <Outlet />
+            </div>
+          </div>
+        </RouterProvider>
         <ScrollRestoration />
         <Scripts />
       </body>

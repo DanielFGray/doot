@@ -16,7 +16,7 @@ export function loader({ context, request }: Route.LoaderArgs) {
   return { user: requireUser(context, request) }
 }
 
-export default function CreatePostPage({ loaderData: { user }, actionData }: Route.ComponentProps) {
+export default function CreatePostPage({ actionData }: Route.ComponentProps) {
   const [stateErrors, setFieldErrors] = useState<undefined | Fields>(
     actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined,
   )
@@ -25,7 +25,7 @@ export default function CreatePostPage({ loaderData: { user }, actionData }: Rou
     ...stateErrors,
   }
   return (
-    <Layout user={user}>
+    <Layout>
       <Form
         method="post"
         className="mx-auto h-full max-w-7xl px-4 sm:px-6"

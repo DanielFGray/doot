@@ -1,9 +1,9 @@
-import { type RouteConfig, index, route } from '@react-router/dev/routes'
+import { type RouteConfig, index, layout, route } from '@react-router/dev/routes'
 
 export default [
-  index('routes/home.tsx'),
-  route('p/:post', 'routes/post.tsx'),
+  layout('routes/split.tsx', [index('routes/home.tsx'), route('p/:post', 'routes/post.tsx')]),
   route('login', 'routes/login.tsx'),
+  route('prefs', 'routes/prefs.ts'),
   route('logout', 'routes/logout.tsx'),
   route('register', 'routes/register.tsx'),
   route('settings', 'routes/settings.tsx'),

@@ -18,9 +18,9 @@ export function loader({ context }: Route.LoaderArgs) {
   return { user }
 }
 
-export default function Logout({ loaderData: { user } }: Route.ComponentProps) {
+export default function Logout() {
   return (
-    <Layout user={user}>
+    <Layout>
       <div className="mx-auto max-w-md rounded-lg px-4 py-5 text-center bg-gray-50 shadow-xl dark:bg-gray-800 sm:p-6">
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-300">Logout</h3>
         <div className="mt-2 max-w-xl text-sm text-gray-500">

@@ -1,11 +1,10 @@
 import { Effect } from 'effect'
 import { useState } from 'react'
-import { data } from 'react-router'
+import { Link, data } from 'react-router'
 import { Comment } from '~/components/CommentCard'
-import { Post } from '~/components/PostCard'
+import { PostArticle } from '~/components/shell/PostArticle'
 import { Posts } from '~/server/posts.server'
 import { getUser, run } from '~/server/runtime.server'
-import { Layout } from '~/components/Layout'
 import { byCommentSort } from '~/utils'
 import { SelectMenu } from '~/components/Forms'
 import type { Route } from './+types/post'
@@ -37,41 +36,40 @@ const sortItems: Array<{ label: string; value: keyof typeof SortNames }> = [
 export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
   const user = matches[0].loaderData.user
   const [commentSort, setCommentSort] = useState<keyof typeof SortNames>('popularity')
+  if (!post) {
+    return (
+      <div className="flex flex-col gap-3 p-6 lg:p-10">
+        <Link to="/" className="text-muted lg:hidden">
+          Back to posts
+        </Link>
+        <p>Post not found.</p>
+      </div>
+    )
+  }
   return (
-    <Layout user={user}>
-      {!post ? (
-        <div>post not found</div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <Post {...post} currentUser={user} />
-          {post.comments.length < 1 ? null : (
-            <>
-              <div>
-                <span>sort comments</span>
-                <SelectMenu
-                  name="sort"
-                  id="comment_sort"
-                  items={sortItems}
-                  selected={commentSort}
-                  setSelected={sort =>
-                    setCommentSort(sortItems.find(i => i.value === sort)?.value ?? 'popularity')
-                  }
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                {post.comments.toSorted(byCommentSort(commentSort)).map(c => (
-                  <Comment
-                    key={c.commentId}
-                    comment={c}
-                    currentUser={user}
-                    sortedBy={commentSort}
-                  />
-                ))}
-              </div>
-            </>
-          )}
+    <div className="flex flex-col">
+      <PostArticle post={post} currentUser={user} />
+      {post.comments.length > 0 && (
+        <div className="flex w-full max-w-[760px] flex-col gap-2 px-4 pb-10 lg:px-10">
+          <div>
+            <span>sort comments</span>
+            <SelectMenu
+              name="sort"
+              id="comment_sort"
+              items={sortItems}
+              selected={commentSort}
+              setSelected={sort =>
+                setCommentSort(sortItems.find(i => i.value === sort)?.value ?? 'popularity')
+              }
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            {post.comments.toSorted(byCommentSort(commentSort)).map(c => (
+              <Comment key={c.commentId} comment={c} currentUser={user} sortedBy={commentSort} />
+            ))}
+          </div>
         </div>
       )}
-    </Layout>
+    </div>
   )
 }

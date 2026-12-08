@@ -36,7 +36,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function SettingsPage({ loaderData: { user }, actionData }: Route.ComponentProps) {
   return (
-    <Layout user={user}>
+    <Layout>
       <Form
         method="post"
         className="mx-auto max-w-xl space-y-12 rounded-lg bg-gray-100 py-6 dark:bg-gray-800"

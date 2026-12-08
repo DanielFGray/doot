@@ -25,10 +25,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   return { user, post }
 }
 
-export default function EditPostPage({
-  loaderData: { user, post },
-  actionData,
-}: Route.ComponentProps) {
+export default function EditPostPage({ loaderData: { post }, actionData }: Route.ComponentProps) {
   const [stateErrors, setFieldErrors] = useState(
     actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined,
   )
@@ -37,7 +34,7 @@ export default function EditPostPage({
     ...stateErrors,
   }
   return (
-    <Layout user={user}>
+    <Layout>
       {!post ? (
         'post not found'
       ) : (
