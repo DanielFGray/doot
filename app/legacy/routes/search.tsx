@@ -1,8 +1,8 @@
 import { Link, useLoaderData } from '@remix-run/react'
 import { LoaderArgs } from '@remix-run/node'
 import { Layout } from '~/components/Layout'
-import { getUser } from '~/utils/session.server'
-import { Posts } from '~/utils/db.server'
+import { getUser } from '~/legacy/session.server'
+import { Posts } from '~/legacy/db.server'
 import { Post as PostCard } from '~/components/PostCard'
 import { Comment as CommentCard } from '~/components/CommentCard'
 

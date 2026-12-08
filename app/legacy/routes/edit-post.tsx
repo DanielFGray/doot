@@ -13,8 +13,8 @@ import {
 import { CreatePostForm } from '~/components/CreatePost'
 import { Button } from '~/components/Forms'
 import { Layout } from '~/components/Layout'
-import { Posts } from '~/utils/db.server'
-import { requireUser } from '~/utils/session.server'
+import { Posts } from '~/legacy/db.server'
+import { requireUser } from '~/legacy/session.server'
 import { validatePost, normalizePostTags } from '~/utils/validators'
 
 export async function loader({ request }: LoaderArgs) {

@@ -1,6 +1,6 @@
 import { type ActionArgs, json } from '@remix-run/node'
-import { requireUser } from '~/utils/session.server'
-import { Comments } from '~/utils/db.server'
+import { requireUser } from '~/legacy/session.server'
+import { Comments } from '~/legacy/db.server'
 
 export async function action({ request }: ActionArgs) {
   const { userId } = await requireUser(request)

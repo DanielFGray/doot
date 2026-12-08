@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useFetcher } from '@remix-run/react'
+import { useFetcher } from 'react-router'
 import { Button, PostInput } from './Forms'
 
 export function CreateCommentForm({
@@ -15,7 +15,7 @@ export function CreateCommentForm({
 }) {
   const fetcher = useFetcher()
   useEffect(() => {
-    if (isDone && fetcher.type === 'done') isDone()
+    if (isDone && fetcher.state === 'idle' && fetcher.data != null) isDone()
   }, [fetcher, isDone])
   return (
     <fetcher.Form method="post" action="/create-comment" className="py-4">

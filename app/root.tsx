@@ -1,24 +1,24 @@
 import {
-  type LinksFunction,
-  type MetaFunction,
-  ErrorBoundaryComponent,
-} from '@remix-run/node'
-import {
   Links,
-  LiveReload,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
-} from '@remix-run/react'
-import tailwind from 'tailwindcss/tailwind.css'
+  isRouteErrorResponse,
+} from 'react-router'
+import type { Route } from './+types/root'
+import { getUser } from '~/server/user.server'
+import { runtimeMiddleware } from '~/server/runtime.server'
+import tailwind from './tailwind.css?url'
 
-export const links: LinksFunction = () => {
-  return [{ rel: 'stylesheet', href: tailwind }]
-}
+export const links: Route.LinksFunction = () => [{ rel: 'stylesheet', href: tailwind }]
 
-export const meta: MetaFunction = () => {
-  return { title: 'doot' }
+export const meta: Route.MetaFunction = () => [{ title: 'doot' }]
+
+export const middleware: Route.MiddlewareFunction[] = [runtimeMiddleware]
+
+export async function loader({ request, context }: Route.LoaderArgs) {
+  return { user: await getUser(request, context) }
 }
 
 const modeScript = `
@@ -70,14 +70,18 @@ export default function App() {
         <Outlet />
         <ScrollRestoration />
         <Scripts />
-        {process.env.NODE_ENV === 'development' && <LiveReload />}
       </body>
     </html>
   )
 }
 
-export const ErrorBoundary: ErrorBoundaryComponent = ({ error }) => {
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   console.error(error)
+  const message = isRouteErrorResponse(error)
+    ? `${error.status} ${error.statusText}`
+    : error instanceof Error
+      ? error.message
+      : String(error)
   return (
     <html lang="en">
       <head>
@@ -88,7 +92,7 @@ export const ErrorBoundary: ErrorBoundaryComponent = ({ error }) => {
       <body>
         <Scripts />
         an error occurred 🙁
-        {error?.message || error.toString()}
+        {message}
       </body>
     </html>
   )

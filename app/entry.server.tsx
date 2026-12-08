@@ -1,20 +1,28 @@
-import 'dotenv/config'
-import { RemixServer } from '@remix-run/react'
-import { type EntryContext } from '@remix-run/react/dist/entry'
-import { renderToString } from 'react-dom/server'
+import { isbot } from 'isbot'
+import ReactDOMServer from 'react-dom/server.browser'
+import type { EntryContext } from 'react-router'
+import { ServerRouter } from 'react-router'
 
-export default function handleRequest(
+// The browser build of react-dom/server provides the web-stream renderer, which Bun runs.
+export default async function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
-  remixContext: EntryContext,
+  routerContext: EntryContext,
 ) {
-  const markup = renderToString(<RemixServer context={remixContext} url={request.url} />)
-
+  let status = responseStatusCode
+  const body = await ReactDOMServer.renderToReadableStream(
+    <ServerRouter context={routerContext} url={request.url} />,
+    {
+      signal: request.signal,
+      onError(error) {
+        status = 500
+        console.error(error)
+      },
+    },
+  )
+  // Crawlers get the complete document rather than a stream.
+  if (isbot(request.headers.get('user-agent') ?? '')) await body.allReady
   responseHeaders.set('Content-Type', 'text/html')
-
-  return new Response('<!DOCTYPE html>' + markup, {
-    status: responseStatusCode,
-    headers: responseHeaders,
-  })
+  return new Response(body, { status, headers: responseHeaders })
 }

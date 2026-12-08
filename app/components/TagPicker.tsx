@@ -4,7 +4,7 @@ import { clsx } from '~/utils/classNames'
 
 export function TagPicker({ defaultValue }: { defaultValue?: string }) {
   const [query, setQuery] = useState(defaultValue ?? '')
-  const [selection, setSelection] = useState(defaultValue?.split(','))
+  const [selection, setSelection] = useState<string[]>(defaultValue?.split(',') ?? [])
   const [values, setValues] = useState<Array<{ tag: string; count: number }>>([])
   useEffect(() => {
     if (query) {
@@ -14,7 +14,7 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
     }
   }, [query])
   return (
-    <Combobox value={selection} onChange={setSelection} name="tags" multiple>
+    <Combobox value={selection} onChange={(tags: string[]) => setSelection(tags)} name="tags" multiple>
       <Combobox.Label className="block text-sm font-medium leading-5 text-gray-900 dark:text-gray-300">
         Tags
       </Combobox.Label>

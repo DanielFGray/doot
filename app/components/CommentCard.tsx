@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react'
-import { Link, useNavigate, useFetcher } from '@remix-run/react'
+import { Link, useNavigate, useFetcher } from 'react-router'
 import { ReplyIcon } from '@heroicons/react/solid'
 import ago from 's-ago'
 import { formatter } from '~/utils/postFormatter'
 import { Button, PostInput } from './Forms'
 import { CreateCommentForm } from './CreateComment'
+import { byCommentSort } from '~/utils'
 import { clsx } from '~/utils/classNames'
 import { VoteControls } from './Vote'
 import { ContentDropdown } from './Dropdown'
-import { type CommentInfo } from '../types'
+import type { CommentInfo } from '~/types'
 import { Modal } from './Modal'
 import { ExclamationIcon } from '@heroicons/react/outline'
-import { UserSession } from '~/utils/session.server'
+import type { SessionUser } from '~/server/sessions.server'
 
 export function Comment({
   commentId,
@@ -27,14 +28,14 @@ export function Comment({
   depth = 0,
   sortedBy,
 }: CommentInfo & {
-  currentUser: null | UserSession
+  currentUser: null | SessionUser
   depth?: number
   sortedBy: 'popularity' | 'score' | 'createdAt'
 }) {
   const [showCommentForm, setShowCommentForm] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditForm, setShowEditForm] = useState(false)
-  const createdDate = new Date(createdAt)
+  const createdDate = createdAt
   const navigate = useNavigate()
   const deleteFetcher = useFetcher()
   const editFetcher = useFetcher()
@@ -96,8 +97,8 @@ export function Comment({
             >
               <time dateTime={createdDate.toLocaleString()}>{ago(createdDate)}</time>
             </a>
-            {updatedAt !== createdAt && (
-              <span className="text-sm text-gray-500"> (updated {ago(new Date(updatedAt))})</span>
+            {updatedAt.getTime() !== createdAt.getTime() && (
+              <span className="text-sm text-gray-500"> (updated {ago(updatedAt)})</span>
             )}
             {username && (
               <span>
@@ -145,7 +146,7 @@ export function Comment({
       <div className="flex flex-col gap-2 pt-1">
         {children
           .slice(0)
-          .sort((a, b) => b[sortedBy] - a[sortedBy])
+          .sort(byCommentSort(sortedBy))
           .map(props => (
             <Comment
               key={props.commentId}

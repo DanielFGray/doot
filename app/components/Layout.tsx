@@ -1,9 +1,9 @@
 import React from 'react'
-import { Form, Link, NavLink, useLocation, useSearchParams } from '@remix-run/react'
+import { Form, Link, NavLink, useLocation, useSearchParams } from 'react-router'
 import { Disclosure, Menu, Transition } from '@headlessui/react'
 import { PlusIcon, MenuIcon, XIcon, UserIcon, SearchIcon } from '@heroicons/react/outline'
 import { clsx } from '~/utils/classNames'
-import type { UserSession } from '~/utils/session.server'
+import type { SessionUser } from '~/server/sessions.server'
 
 export function Header({ user }: { user: { username: string } | null }) {
   const { navigation, userNavigation } = React.useMemo(
@@ -165,7 +165,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                     key={item.name}
                     as={NavLink}
                     to={item.href}
-                    className={({ isActive }) =>
+                    className={({ isActive }: { isActive: boolean }) =>
                       clsx(
                         isActive
                           ? 'border-primary-500 bg-primary-50 text-primary-700'
@@ -238,7 +238,7 @@ export function Layout({
   children,
   user,
 }: {
-  user: UserSession | null
+  user: SessionUser | null
   children: React.ReactNode
 }) {
   return (

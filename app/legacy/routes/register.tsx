@@ -3,9 +3,9 @@ import { type ActionArgs, json } from '@remix-run/node'
 import { useState } from 'react'
 import { Layout } from '~/components/Layout'
 import { Input, Button } from '~/components/Forms'
-import { createUserSession } from '~/utils/session.server'
+import { createUserSession } from '~/legacy/session.server'
 import { validateUser } from '~/utils/validators'
-import { Users } from '~/utils/db.server'
+import { Users } from '~/legacy/db.server'
 
 type ActionData = {
   formError?: string

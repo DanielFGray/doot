@@ -1,0 +1,65 @@
+import { assert, layer } from '@effect/vitest'
+import { Context, Effect, Layer } from 'effect'
+import { SqlClient } from 'effect/sql'
+import { PgLive } from './db.server'
+import { Posts } from './posts.server'
+import { PostNotFound } from './errors.server'
+
+// The seeded rows the tests read; built once per suite.
+class Fixture extends Context.Service<Fixture>()('doot/server/posts.server.test/Fixture', {
+  make: Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    const [{ userId }] = yield* sql<{ userId: string }>`
+      select register('tester', 'secret-password') as "userId"`
+    const [{ postId }] = yield* sql<{ postId: string }>`
+      select create_post('First post', 'hello world', array['news', 'meta']::tag[], ${userId}::uuid) as "postId"`
+    const [{ commentId }] = yield* sql<{ commentId: string }>`
+      select create_comment(${postId}, 'top comment', ${userId}::uuid, null) as "commentId"`
+    yield* sql`select create_comment(${postId}, 'a reply', ${userId}::uuid, ${commentId}::uuid)`
+    return { userId, postId }
+  }),
+}) {
+  static readonly layer = Layer.effect(this, this.make)
+}
+
+// Runs against the test database (scripts/test-db.sh), through one shared pool.
+const TestLayer = Layer.mergeAll(Posts.layer, Fixture.layer).pipe(Layer.provideMerge(PgLive))
+
+layer(TestLayer)('Posts', it => {
+  it.effect('loads a post with its comment tree and the viewer vote', () =>
+    Effect.gen(function* () {
+      const { userId, postId } = yield* Fixture
+      const posts = yield* Posts
+      const post = yield* posts.withComments(postId, userId)
+
+      assert.strictEqual(post.title, 'First post')
+      assert.deepStrictEqual(post.tags, ['news', 'meta'])
+      assert.strictEqual(post.username, 'tester')
+      assert.strictEqual(post.currentUserVoted, 'up')
+      assert.strictEqual(post.commentCount, 2)
+      assert.instanceOf(post.createdAt, Date)
+      assert.strictEqual(post.comments.length, 1)
+      assert.strictEqual(post.comments[0].body, 'top comment')
+      assert.instanceOf(post.comments[0].createdAt, Date)
+      assert.strictEqual(post.comments[0].children[0].body, 'a reply')
+    }),
+  )
+
+  it.effect('lists the post among the top posts', () =>
+    Effect.gen(function* () {
+      const posts = yield* Posts
+      const top = yield* posts.top(null)
+      const mine = top.find(p => p.title === 'First post')
+      assert.strictEqual(mine?.currentUserVoted, null)
+      assert.strictEqual(mine?.score, 1)
+    }),
+  )
+
+  it.effect('fails with PostNotFound for an unknown post', () =>
+    Effect.gen(function* () {
+      const posts = yield* Posts
+      const error = yield* posts.withComments('nope', null).pipe(Effect.flip)
+      assert.instanceOf(error, PostNotFound)
+    }),
+  )
+})

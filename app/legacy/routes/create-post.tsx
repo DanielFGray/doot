@@ -13,8 +13,8 @@ import {
 import { CreatePostForm } from '~/components/CreatePost'
 import { Button } from '~/components/Forms'
 import { Layout } from '~/components/Layout'
-import { Posts } from '~/utils/db.server'
-import { getUser } from '~/utils/session.server'
+import { Posts } from '~/legacy/db.server'
+import { getUser } from '~/legacy/session.server'
 import { validatePost, normalizePostTags } from '~/utils/validators'
 
 type Fields = { title?: string; body?: string; tags?: string }

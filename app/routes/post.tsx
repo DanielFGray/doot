@@ -1,18 +1,26 @@
-import { useLoaderData } from '@remix-run/react'
-import { type LoaderArgs, json } from '@remix-run/node'
+import { Effect } from 'effect'
 import { useState } from 'react'
+import { data } from 'react-router'
 import { Comment } from '~/components/CommentCard'
 import { Post } from '~/components/PostCard'
-import { Posts } from '~/utils/db.server'
-import { getUser } from '~/utils/session.server'
+import { Posts } from '~/server/posts.server'
+import { run } from '~/server/runtime.server'
+import { getUser } from '~/server/user.server'
 import { Layout } from '~/components/Layout'
+import { byCommentSort } from '~/utils'
 import { SelectMenu } from '~/components/Forms'
+import type { Route } from './+types/post'
 
-export async function loader({ request, params }: LoaderArgs) {
-  const user = await getUser(request)
-  if (!params.post) throw json({ user })
-  const post = await Posts.withComments({ postId: params.post, currentUser: user })
-  return json({ user, post })
+export async function loader({ request, context, params }: Route.LoaderArgs) {
+  const user = await getUser(request, context)
+  const post = await run(
+    context,
+    Posts.use(p => p.withComments(params.post, user?.userId ?? null)).pipe(
+      Effect.catchTag('PostNotFound', () => Effect.succeed(null)),
+    ),
+  )
+  // The page renders its own "post not found" message, so only the status changes.
+  return post ? { post } : data({ post }, { status: 404 })
 }
 
 const SortNames = {
@@ -26,9 +34,9 @@ const sortItems = Object.entries(SortNames).map(([value, label]) => ({ label, va
   value: keyof typeof SortNames
 }>
 
-export default function PostPage() {
+export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
+  const user = matches[0].data.user
   const [commentSort, setCommentSort] = useState<keyof typeof SortNames>('popularity')
-  const { user, post } = useLoaderData<typeof loader>()
   return (
     <Layout user={user}>
       {!post ? (
@@ -45,13 +53,13 @@ export default function PostPage() {
                   id="comment_sort"
                   items={sortItems}
                   selected={commentSort}
-                  setSelected={sort => setCommentSort(sort)}
+                  setSelected={sort => setCommentSort(sortItems.find(i => i.value === sort)?.value ?? 'popularity')}
                 />
               </div>
               <div className="flex flex-col gap-2">
                 {post.comments
                   .slice(0)
-                  .sort((a, b) => b[commentSort] - a[commentSort])
+                  .sort(byCommentSort(commentSort))
                   .map(c => (
                     <Comment key={c.commentId} {...c} currentUser={user} sortedBy={commentSort} />
                   ))}

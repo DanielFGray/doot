@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, useNavigate, useFetcher } from '@remix-run/react'
+import { Link, useNavigate, useFetcher } from 'react-router'
 import { ReplyIcon } from '@heroicons/react/solid'
 import ago from 's-ago'
 import { formatter } from '~/utils/postFormatter'
@@ -9,7 +9,7 @@ import { ContentDropdown } from './Dropdown'
 import { CreateCommentForm } from './CreateComment'
 import { ExclamationIcon } from '@heroicons/react/outline'
 import { Modal } from './Modal'
-import type { UserSession } from '~/utils/session.server'
+import type { SessionUser } from '~/server/sessions.server'
 import type { PostInfo } from '~/types'
 
 export function Post({
@@ -24,7 +24,7 @@ export function Post({
   currentUserVoted,
   currentUser,
 }: PostInfo & {
-  currentUser: null | UserSession
+  currentUser: null | SessionUser
 }) {
   const [showCommentForm, setShowCommentForm] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
@@ -129,7 +129,7 @@ export function Post({
   )
 }
 
-function TagList({ tags }: { tags: string[] }) {
+function TagList({ tags }: { tags: ReadonlyArray<string> }) {
   return (
     <div className="inline-flex flex-row flex-wrap gap-1.5">
       {tags?.map(tag => (

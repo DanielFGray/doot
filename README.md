@@ -1,6 +1,6 @@
 # doot
 
-a reddit clone built with remix.run, tailwind, and postgres
+a reddit clone built with React Router, Effect, tailwind, and postgres
 
 ## running it
 
@@ -26,9 +26,11 @@ pg_hashids extensions).
     (`bun run db:seed path/to/dump.sql`, or set `SEED_FILE`; default
     `db/data_dump.sql`). Rows for `sessions` are skipped.
 
-5. `bun run start`
+5. `bun run dev`
 
-    Starts the development server.
+    Starts the development server on http://localhost:5173. To see the logged-in
+    view, fake a login with a seeded session: `curl -H "Cookie: $(bun --env-file=.env scripts/dev-session.ts <username>)" localhost:5173/`
+    (login is not ported yet). `bun run build && bun run start` serves the production build with Bun.
 
 ## database
 
@@ -46,3 +48,12 @@ Schema changes use [graphile-migrate](https://github.com/graphile/migrate).
   recreated.
 - `bun run db:reset` drops and rebuilds the dev database from the committed
   migrations; `bun run db:migrate` applies pending ones.
+
+## checks
+
+`bun run verify` runs React Router typegen, `tsc --noEmit`, and the database
+integration tests (`ops dev db test -- scripts/test-db.sh`, which migrates the
+test database first).
+
+`app/legacy/` holds the routes and slonik data layer that are not ported yet;
+it is excluded from type checking and from the route config.

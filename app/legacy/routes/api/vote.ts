@@ -1,6 +1,6 @@
 import { type ActionArgs, json, redirect } from '@remix-run/node'
-import { Comments, Posts } from '~/utils/db.server'
-import { requireUser } from '~/utils/session.server'
+import { Comments, Posts } from '~/legacy/db.server'
+import { requireUser } from '~/legacy/session.server'
 
 export async function action({ request }: ActionArgs) {
   const form = await request.formData()

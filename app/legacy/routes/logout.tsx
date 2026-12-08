@@ -1,7 +1,7 @@
 import { type ActionArgs, type LoaderArgs, redirect } from '@remix-run/node'
 import { useLoaderData } from '@remix-run/react'
 import { Layout } from '~/components/Layout'
-import { getUser, logout } from '~/utils/session.server'
+import { getUser, logout } from '~/legacy/session.server'
 
 export async function action({ request }: ActionArgs) {
   return logout(request)

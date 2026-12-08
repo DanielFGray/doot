@@ -13,8 +13,8 @@ import {
 } from '@remix-run/node'
 import { Button, Input } from '~/components/Forms'
 import { Layout } from '~/components/Layout'
-import { getUserSession, requireUser } from '~/utils/session.server'
-import { Users } from '~/utils/db.server'
+import { getUserSession, requireUser } from '~/legacy/session.server'
+import { Users } from '~/legacy/db.server'
 import { PlusCircleIcon } from '@heroicons/react/solid'
 
 interface Fields {

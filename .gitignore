@@ -1,8 +1,7 @@
 node_modules
 .cache
 .env
-public/build
-server/build
-app/styles/tailwind.css
+/build
+.react-router
 .eslintcache
 db/data_dump.sql

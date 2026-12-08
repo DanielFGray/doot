@@ -233,7 +233,7 @@ export const SelectMenu = React.forwardRef(function SelectMenu<
  * @returns {JSX.Element}
  */
 
-export function Test({ a, b }) {
+export function Test({ a, b }: { a: string; b?: string }) {
   return (
     <>
       {a} {b}

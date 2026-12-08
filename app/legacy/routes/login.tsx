@@ -2,8 +2,8 @@ import { Form, useActionData, useSearchParams } from '@remix-run/react'
 import { type ActionArgs, json } from '@remix-run/node'
 import { Layout } from '~/components/Layout'
 import { Input, Button } from '~/components/Forms'
-import { createUserSession } from '~/utils/session.server'
-import { Users } from '~/utils/db.server'
+import { createUserSession } from '~/legacy/session.server'
+import { Users } from '~/legacy/db.server'
 
 export default function Login() {
   const actionData = useActionData<typeof action>()

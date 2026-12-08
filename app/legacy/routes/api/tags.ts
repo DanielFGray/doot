@@ -1,5 +1,5 @@
 import { LoaderArgs } from '@remix-run/node'
-import { Tags } from '~/utils/db.server'
+import { Tags } from '~/legacy/db.server'
 
 export async function loader({ request }: LoaderArgs) {
   // const url = new URL(request.url);
