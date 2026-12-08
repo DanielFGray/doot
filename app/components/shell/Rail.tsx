@@ -2,6 +2,7 @@ import { Button, Link, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-c
 import { useFetcher, useLocation } from 'react-router'
 import { tv } from 'tailwind-variants'
 import type { SessionUser } from '~/server/sessions.server'
+import { feedBase } from '~/utils/posts'
 import { nextTheme } from '~/utils/prefs'
 import { Icon, type iconPaths } from './Icon'
 import { usePrefs } from './prefs'
@@ -25,7 +26,8 @@ const menu = tv({
 /** The 64px icon rail; below 1024px it lies flat as a top bar. */
 export function Rail({ user }: { user: SessionUser | null }) {
   const { pathname } = useLocation()
-  const home = pathname === '/' || pathname.startsWith('/p/')
+  const saved = feedBase(pathname) === '/saved'
+  const home = !saved && (pathname === '/' || pathname.startsWith('/p/'))
   return (
     <nav
       aria-label="Main"
@@ -39,9 +41,9 @@ export function Rail({ user }: { user: SessionUser | null }) {
         d
       </Link>
       <RailLink label="Home" icon="home" href="/" current={home} />
-      {/* Tags and Saved have no pages yet; they stay visible so the rail matches the design. */}
+      {/* Tags has no page yet; it stays visible so the rail matches the design. */}
       <RailLink label="Tags" icon="tags" disabled />
-      <RailLink label="Saved" icon="saved" disabled />
+      <RailLink label="Saved" icon="saved" href="/saved" current={saved} />
       <RailLink
         label="New post"
         icon="plus"

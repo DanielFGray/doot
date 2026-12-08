@@ -23,10 +23,13 @@ export function Icon({
   name,
   size = 20,
   strokeWidth = 2,
+  fill = false,
 }: {
   name: keyof typeof iconPaths
   size?: number
   strokeWidth?: number
+  /** Fill the shape with the current colour, for an on state. */
+  fill?: boolean
 }) {
   return (
     <svg
@@ -34,7 +37,7 @@ export function Icon({
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={fill ? 'currentColor' : 'none'}
       stroke="currentColor"
       strokeWidth={strokeWidth}
       strokeLinecap="round"

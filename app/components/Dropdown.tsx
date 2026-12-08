@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import {
   DotsVerticalIcon,
-  HeartIcon,
+  BookmarkIcon,
   PencilAltIcon,
   TrashIcon,
   UserAddIcon,
@@ -21,13 +21,25 @@ type ListItems = Array<
 
 export function ContentDropdown({
   isOwner,
+  save,
   ...actions
 }: {
   isOwner: boolean
-} & Record<'favorite' | 'share' | 'edit' | 'delete', () => void>) {
+  /** The viewer's save state and its toggle; omit it for signed-out viewers. */
+  save?: { saved: boolean; toggle: () => void }
+} & Record<'share' | 'edit' | 'delete', () => void>) {
   const items: ListItems = [
     [
-      { id: 'favorite', Icon: HeartIcon, label: 'Add to favorites', action: actions.favorite },
+      ...(save
+        ? [
+            {
+              id: 'save',
+              Icon: BookmarkIcon,
+              label: save.saved ? 'Unsave' : 'Save',
+              action: save.toggle,
+            },
+          ]
+        : []),
       { id: 'share', Icon: UserAddIcon, label: 'Share', action: actions.share },
     ],
   ]

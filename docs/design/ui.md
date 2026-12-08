@@ -33,7 +33,17 @@ Components use tokens, not `dark:` classes. The few older pages that still use
   (`lg:`) the page is a fixed-height app and the feed and thread scroll on their own.
 - `app/routes/split.tsx` is a layout route holding the feed. Its loader returns the
   post list, sorted by `?sort=hot|new|top`. Its children render the thread:
-  `/` renders nothing and `/p/:post` renders the post.
+  `/` renders nothing and `/p/:post` renders the post. The layout itself is the
+  `Split` component (`components/shell/Split.tsx`).
+- `/saved` is a second layout route (`routes/saved.tsx`) over the same `Split` and
+  `PostList`. Its loader needs a login (signed out, it redirects to `/login`) and returns
+  the viewer's saved posts, newest save first, and saved comments. Its children reuse the
+  home route modules under their own ids: `/saved` renders nothing and `/saved/p/:post`
+  renders the post. The feed behaves as on `/`: centred alone, left edge with a thread
+  open, same view transitions, density and keyboard map. The sort tabs are replaced by a
+  "Saved" heading, because the order is the save order. Saved comments are listed in a
+  section under the posts, each linking to its thread. Closing a thread, the "Feed" link
+  and the row links keep the `/saved` prefix (`feedBase` in `utils/posts.ts`).
 - There is one feed rendering: 520px wide at 1024px and up, with the search field,
   sort tabs and density switch at its top. On `/` it sits in the centre with empty
   sides. On `/p/:post` it sits at the left edge and the thread takes the rest.
@@ -45,7 +55,7 @@ Components use tokens, not `dark:` classes. The few older pages that still use
   there, `ScrollRestoration` uses one key for `/` and `/p/:post` so the feed's
   scroll comes back when the thread closes.
 - Other pages (login, settings, forms) render inside the `Layout` frame beside the rail.
-- Tags and Saved rail items are disabled until those pages exist.
+- The Tags rail item is disabled until its page exists.
 
 ## Motion
 
@@ -86,8 +96,22 @@ Active on the feed, except while typing in a field or inside a menu or dialog.
 The cursor logic is `navReducer` and `keyIntent` in `app/utils/listNav.ts`.
 
 Each feed row has an upvote button (the same `/api/vote` form as the thread), the title
-and the comment count, the last two linking to the thread. A save button is not built yet;
-the row has no slot for it.
+and the comment count, the last two linking to the thread, and, for signed-in users, a
+save toggle at the right.
+
+## Saves
+
+A user saves a post or a comment. The tables are `posts_saves` and `comments_saves`
+(one per target, like the vote tables), keyed by target and user, with `created_at`
+for the saved list's order. `Saves` (`server/saves.server.ts`) sets and clears a save,
+and owns the saved-list queries (`posts`, `comments`) so a later `is:saved` search can
+reuse them. The post and comment queries return `saved` for the viewer.
+
+The toggle posts `id`, `type` and `saved` to `/api/save`. `useSave` and `SaveButton`
+(`components/shell/SaveToggle.tsx`) overlay the value being posted on the loaded one, so
+the control flips at once. The control is a react-aria `ToggleButton` labelled "Save" or
+"Saved" with `aria-pressed`: an icon in feed rows, a labelled button in the reading
+pane. Comments use a "Save" / "Unsave" item in their menu. Signed-out users see none.
 
 ## Theme and density
 

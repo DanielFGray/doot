@@ -8,6 +8,8 @@ const Vote = Schema.NullOr(Schema.Literals(['up', 'down']))
 const VotedFields = {
   score: Schema.Int,
   currentUserVoted: Vote,
+  /** Whether the viewer saved it; false when signed out. */
+  saved: Schema.Boolean,
 }
 
 /** What a post card shows. */
@@ -34,6 +36,7 @@ export interface CommentInfo {
   readonly username: string | null
   readonly score: number
   readonly currentUserVoted: 'up' | 'down' | null
+  readonly saved: boolean
   readonly popularity: number
   readonly createdAt: Date
   readonly updatedAt: Date
@@ -66,3 +69,15 @@ export const PostWithComments = Schema.Struct({
   comments: Schema.Array(CommentInfo),
 })
 export type PostWithComments = typeof PostWithComments.Type
+
+/** A comment the viewer saved, with the post it belongs to. */
+export const SavedComment = Schema.Struct({
+  commentId: Schema.String,
+  postId: Schema.String,
+  postTitle: Schema.String,
+  body: Schema.String,
+  username: Schema.NullOr(Schema.String),
+  createdAt: Schema.Date,
+  savedAt: Schema.Date,
+})
+export type SavedComment = typeof SavedComment.Type

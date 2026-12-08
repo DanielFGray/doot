@@ -8,8 +8,9 @@ import { Modal } from '~/components/Modal'
 import type { SessionUser } from '~/server/sessions.server'
 import type { PostInfo } from '~/types'
 import { formatter } from '~/utils/postFormatter'
-import { shortAge } from '~/utils/posts'
+import { feedBase, shortAge } from '~/utils/posts'
 import { Icon } from './Icon'
+import { SaveButton } from './SaveToggle'
 
 const action = tv({
   base: 'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line bg-transparent px-3.5 text-ink no-underline outline-none hover:bg-sel/50 focus-visible:ring-2 focus-visible:ring-accent',
@@ -28,7 +29,8 @@ export function PostArticle({
   const [replying, setReplying] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const navigate = useNavigate()
-  const { search } = useLocation()
+  const { pathname, search } = useLocation()
+  const base = feedBase(pathname)
   const vote = useFetcher()
   const remove = useFetcher()
   const upvoted = post.currentUserVoted === 'up'
@@ -36,7 +38,7 @@ export function PostArticle({
   return (
     <article className="flex w-full max-w-[760px] flex-col gap-[18px] px-4 py-6 lg:px-10 lg:py-9">
       <Link
-        to={{ pathname: '/', search }}
+        to={{ pathname: base || '/', search }}
         viewTransition
         className="inline-flex items-center gap-1 self-start text-muted no-underline hover:text-ink"
       >
@@ -98,11 +100,12 @@ export function PostArticle({
           className={action()}
           onClick={() => {
             if (currentUser) setReplying(r => !r)
-            else void navigate(`/login?redirectTo=/p/${post.postId}`)
+            else void navigate(`/login?redirectTo=${base}/p/${post.postId}`)
           }}
         >
           Comment
         </button>
+        {currentUser && <SaveButton postId={post.postId} saved={post.saved} size="article" />}
         {isOwner && (
           <>
             <Link to={`/edit-post?id=${post.postId}`} className={action()}>

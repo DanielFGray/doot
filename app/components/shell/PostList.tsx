@@ -8,14 +8,23 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from 'react-aria-components'
-import { Link, useFetcher, useLocation, useNavigate, useParams } from 'react-router'
+import {
+  Link,
+  useFetcher,
+  useLocation,
+  useNavigate,
+  useParams,
+  useRouteLoaderData,
+} from 'react-router'
 import { tv } from 'tailwind-variants'
+import type { loader as rootLoader } from '~/root'
 import { keyIntent, navReducer } from '~/utils/listNav'
-import { preview, shortAge, sorts, type Sort } from '~/utils/posts'
+import { feedBase, preview, shortAge, sorts, type Sort } from '~/utils/posts'
 import type { Density } from '~/utils/prefs'
 import type { RankedPost } from '~/types'
 import { Icon } from './Icon'
 import { usePrefs } from './prefs'
+import { SaveButton } from './SaveToggle'
 
 type ListPost = typeof RankedPost.Type
 
@@ -31,11 +40,22 @@ const row = tv({
   },
 })
 
-export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
+export function PostList({
+  posts,
+  sort,
+  empty = 'No posts yet.',
+}: {
+  posts: ListPost[]
+  /** The sort tabs' selection, or null when the list keeps the server's order. */
+  sort: Sort | null
+  empty?: string
+}) {
   const { density } = usePrefs()
+  const signedIn = useRouteLoaderData<typeof rootLoader>('root')?.user != null
   const { post: openId } = useParams()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
+  const base = feedBase(pathname)
   const [query, setQuery] = useState('')
   const [now] = useState(() => new Date())
   const visible = filterPosts(posts, query)
@@ -75,14 +95,14 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
       if (intent === 'close') {
         if (openId) {
           e.preventDefault()
-          void navigate({ pathname: '/', search }, { viewTransition: true })
+          void navigate({ pathname: base || '/', search }, { viewTransition: true })
         }
       } else if (intent === 'open') {
         // With a row focused, Enter already follows its link; only act when nothing has focus.
         const id = visible[nav.cursor]?.postId
         if (id && target === document.body) {
           e.preventDefault()
-          void navigate(`/p/${id}${search}`, { viewTransition: !openId })
+          void navigate(`${base}/p/${id}${search}`, { viewTransition: !openId })
         }
       } else if (intent) {
         e.preventDefault()
@@ -92,7 +112,7 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [visible, nav.cursor, navigate, search, openId])
+  }, [visible, nav.cursor, navigate, search, openId, base])
 
   return (
     <>
@@ -110,7 +130,11 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
           />
         </SearchField>
         <div className="flex items-center justify-between gap-2">
-          <SortTabs sort={sort} pathname={pathname} />
+          {sort ? (
+            <SortTabs sort={sort} pathname={pathname} />
+          ) : (
+            <h1 className="m-0 px-2.5 text-sm font-semibold text-ink">Saved</h1>
+          )}
           <DensityToggle density={density} />
         </div>
       </div>
@@ -124,7 +148,7 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
               <VoteButton post={p} />
               <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
                 <Link
-                  to={`/p/${p.postId}${search}`}
+                  to={`${base}/p/${p.postId}${search}`}
                   // Moving the feed is only for opening a thread; switching posts swaps in place.
                   viewTransition={!openId}
                   ref={el => {
@@ -145,7 +169,7 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
                   {p.username} · <span suppressHydrationWarning>{shortAge(p.createdAt, now)}</span>{' '}
                   ·{' '}
                   <Link
-                    to={`/p/${p.postId}${search}`}
+                    to={`${base}/p/${p.postId}${search}`}
                     viewTransition={!openId}
                     className="text-muted no-underline hover:text-ink hover:underline"
                   >
@@ -154,13 +178,14 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
                   {p.tags.length > 0 && ` · ${p.tags.join(', ')}`}
                 </span>
               </div>
+              {signedIn && <SaveButton postId={p.postId} saved={p.saved} size="row" />}
             </div>
           </li>
         ))}
       </ol>
       {visible.length === 0 && (
         <p className="p-6 text-center text-muted">
-          {posts.length === 0 ? 'No posts yet.' : 'No posts match.'}
+          {posts.length === 0 ? empty : 'No posts match.'}
         </p>
       )}
     </>

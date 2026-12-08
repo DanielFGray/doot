@@ -6,7 +6,7 @@ import { PostArticle } from '~/components/shell/PostArticle'
 import { Posts } from '~/server/posts.server'
 import { getUser, run } from '~/server/runtime.server'
 import { byCommentSort } from '~/utils'
-import { isSearchOnlyChange } from '~/utils/posts'
+import { feedBase, isSearchOnlyChange } from '~/utils/posts'
 import { SelectMenu } from '~/components/Forms'
 import type { Route } from './+types/post'
 
@@ -44,12 +44,16 @@ const sortItems: Array<{ label: string; value: keyof typeof SortNames }> = [
 
 export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
   const user = matches[0].loaderData.user
-  const { search } = useLocation()
+  const { pathname, search } = useLocation()
   const [commentSort, setCommentSort] = useState<keyof typeof SortNames>('popularity')
   if (!post) {
     return (
       <div className="flex flex-col gap-3 p-6 lg:p-10">
-        <Link to={{ pathname: '/', search }} viewTransition className="text-muted">
+        <Link
+          to={{ pathname: feedBase(pathname) || '/', search }}
+          viewTransition
+          className="text-muted"
+        >
           ← Feed
         </Link>
         <p>Post not found.</p>

@@ -48,3 +48,11 @@ export function shortAge(then: Date, now: Date): string {
 export function isSearchOnlyChange(from: URL, to: URL): boolean {
   return from.pathname === to.pathname && from.search !== to.search
 }
+
+/**
+ * The path the feed lives at: '' for the home feed (threads at `/p/:post`) and
+ * '/saved' for the saved feed (threads at `/saved/p/:post`).
+ */
+export function feedBase(pathname: string): '' | '/saved' {
+  return pathname === '/saved' || pathname.startsWith('/saved/') ? '/saved' : ''
+}

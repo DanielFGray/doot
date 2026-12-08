@@ -7,6 +7,7 @@ import {
   type RouterContextProvider,
 } from 'react-router'
 import { Posts } from './posts.server'
+import { Saves } from './saves.server'
 import { Comments } from './comments.server'
 import { Sessions, type Session } from './sessions.server'
 import { Users } from './users.server'
@@ -18,6 +19,7 @@ const AppLayer = Layer.mergeAll(
   Posts.layer,
   Comments.layer,
   Votes.layer,
+  Saves.layer,
   Users.layer,
   Sessions.layer,
 )

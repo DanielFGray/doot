@@ -23,7 +23,7 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
       execute: userId => sql`
         select
           "postId", title, body, username, tags::text[] as tags, score, "commentCount",
-          "createdAt", "updatedAt", popularity, "currentUserVoted"::text as "currentUserVoted"
+          "createdAt", "updatedAt", popularity, "currentUserVoted"::text as "currentUserVoted", saved
         from top_posts(${userId}::uuid)
       `,
     })
@@ -34,7 +34,7 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
       execute: ({ postId, userId }) => sql`
         select
           "postId", title, body, username, tags::text[] as tags, score, "commentCount",
-          "createdAt", "updatedAt", "currentUserVoted"::text as "currentUserVoted", comments
+          "createdAt", "updatedAt", "currentUserVoted"::text as "currentUserVoted", saved, comments
         from get_post_with_comments(${postId}, ${userId}::uuid)
       `,
     })

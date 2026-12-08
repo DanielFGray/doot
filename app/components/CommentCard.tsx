@@ -8,6 +8,7 @@ import { CreateCommentForm } from './CreateComment'
 import { byCommentSort } from '~/utils'
 import { clsx } from '~/utils/classNames'
 import { VoteControls } from './Vote'
+import { useSave } from './shell/SaveToggle'
 import { ContentDropdown } from './Dropdown'
 import type { CommentInfo } from '~/types'
 import { Modal } from './Modal'
@@ -36,6 +37,7 @@ export function Comment({
     currentUserVoted,
     children,
   } = comment
+  const save = useSave({ type: 'comment', id: commentId }, comment.saved)
   const [showCommentForm, setShowCommentForm] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditForm, setShowEditForm] = useState(false)
@@ -117,7 +119,7 @@ export function Comment({
             delete={() => setShowDeleteModal(true)}
             edit={() => setShowEditForm(true)}
             share={() => {}}
-            favorite={() => {}}
+            save={currentUser ? save : undefined}
           />
           <button
             className={clsx(
