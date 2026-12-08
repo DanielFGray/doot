@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSort, preview, shortAge, sortPosts } from './posts'
+import { isSearchOnlyChange, parseSort, preview, shortAge, sortPosts } from './posts'
 
 const post = (id: string, popularity: number, score: number, day: number) => ({
   id,
@@ -43,5 +43,17 @@ describe('shortAge', () => {
     expect(shortAge(new Date('2026-01-10T09:00:00Z'), now)).toBe('3h')
     expect(shortAge(new Date('2026-01-08T12:00:00Z'), now)).toBe('2d')
     expect(shortAge(new Date('2026-01-10T11:59:50Z'), now)).toBe('now')
+  })
+})
+
+const u = (s: string) => new URL(s, 'http://x.test')
+
+describe('isSearchOnlyChange', () => {
+  it('is true when only the query changes', () => {
+    expect(isSearchOnlyChange(u('/p/a'), u('/p/a?sort=new'))).toBe(true)
+  })
+  it('is false for another path or the same URL', () => {
+    expect(isSearchOnlyChange(u('/p/a'), u('/p/b?sort=new'))).toBe(false)
+    expect(isSearchOnlyChange(u('/p/a?sort=new'), u('/p/a?sort=new'))).toBe(false)
   })
 })

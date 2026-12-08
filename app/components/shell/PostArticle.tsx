@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link as AriaLink } from 'react-aria-components'
 import { ExclamationIcon } from '@heroicons/react/outline'
-import { Link, useFetcher, useNavigate } from 'react-router'
+import { Link, useFetcher, useLocation, useNavigate } from 'react-router'
 import { tv } from 'tailwind-variants'
 import { CreateCommentForm } from '~/components/CreateComment'
 import { Modal } from '~/components/Modal'
@@ -16,7 +16,7 @@ const action = tv({
   variants: { active: { true: 'font-semibold text-link' } },
 })
 
-/** The post header, body and actions shown in the reading pane. */
+/** The post header, body and actions shown beside the feed. */
 export function PostArticle({
   post,
   currentUser,
@@ -28,14 +28,19 @@ export function PostArticle({
   const [replying, setReplying] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const navigate = useNavigate()
+  const { search } = useLocation()
   const vote = useFetcher()
   const remove = useFetcher()
   const upvoted = post.currentUserVoted === 'up'
   const isOwner = post.username === currentUser?.username
   return (
     <article className="flex w-full max-w-[760px] flex-col gap-[18px] px-4 py-6 lg:px-10 lg:py-9">
-      <Link to="/" className="inline-flex items-center gap-1 text-muted no-underline lg:hidden">
-        <Icon name="back" size={16} /> Posts
+      <Link
+        to={{ pathname: '/', search }}
+        viewTransition
+        className="inline-flex items-center gap-1 self-start text-muted no-underline hover:text-ink"
+      >
+        <Icon name="back" size={16} /> Feed
       </Link>
       {post.tags.length > 0 && (
         <div className="flex flex-wrap gap-1.5">

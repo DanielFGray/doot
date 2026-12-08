@@ -46,3 +46,14 @@ describe('keyIntent', () => {
     expect(keyIntent(key('x'))).toBeNull()
   })
 })
+
+describe('keyIntent close', () => {
+  it('maps Escape to close', () => {
+    expect(keyIntent(key('Escape'))).toBe('close')
+  })
+
+  it('leaves Escape to fields, menus and dialogs', () => {
+    expect(keyIntent(key('Escape', { targetIsEditable: true }))).toBeNull()
+    expect(keyIntent(key('Escape', { defaultPrevented: true }))).toBeNull()
+  })
+})

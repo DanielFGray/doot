@@ -43,3 +43,8 @@ export function shortAge(then: Date, now: Date): string {
   for (const [label, size] of units) if (s >= size) return `${Math.floor(s / size)}${label}`
   return 'now'
 }
+
+/** True when two URLs differ only in their query string (same path), such as the feed's `?sort=`. */
+export function isSearchOnlyChange(from: URL, to: URL): boolean {
+  return from.pathname === to.pathname && from.search !== to.search
+}

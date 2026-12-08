@@ -135,3 +135,55 @@
     font-size: 14px;
   }
 }
+
+/*
+ * Opening or closing a thread runs as a view transition (React Router's
+ * `viewTransition`). The feed (`feed`) moves between the centre and the left edge;
+ * because it has the same width in both places it moves without reflowing. The
+ * thread (`thread`) slides in from the right and out again. Below 1024px the feed
+ * stays put and the thread slides the full width.
+ */
+:root {
+  --thread-slide: 100%;
+}
+@media (min-width: 1024px) {
+  :root {
+    --thread-slide: 48px;
+  }
+}
+::view-transition-group(feed) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(feed),
+::view-transition-new(feed) {
+  height: 100%;
+  width: auto;
+  object-fit: none;
+  object-position: left top;
+}
+::view-transition-new(thread) {
+  animation: thread-in 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(thread) {
+  animation: thread-out 0.22s ease both;
+}
+@keyframes thread-in {
+  from {
+    transform: translateX(var(--thread-slide));
+    opacity: 0;
+  }
+}
+@keyframes thread-out {
+  to {
+    transform: translateX(var(--thread-slide));
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

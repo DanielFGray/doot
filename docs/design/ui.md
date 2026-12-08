@@ -1,7 +1,8 @@
 # UI shell
 
-The site is a split view: a 64px icon rail, a list pane and a reading pane.
-The visual source is the "C · Split view" artboard of the design canvas.
+The site is one feed column beside a 64px icon rail. Opening a post moves the
+feed to the left edge and the thread fills the right. The visual source is the
+"C2" board of the design canvas.
 
 ## Tokens
 
@@ -10,9 +11,9 @@ through `@theme`:
 
 | Utility        | Role                                            |
 | -------------- | ----------------------------------------------- |
-| `canvas`       | page and reading pane background                |
+| `canvas`       | page and thread background                      |
 | `rail`         | icon rail background                            |
-| `pane`         | list pane, menus, inputs                        |
+| `pane`         | feed column, menus, inputs                      |
 | `line`         | 1px borders (also the default border color)     |
 | `ink`, `muted` | text, secondary text                            |
 | `sel`          | selected row, active tab, hover tint            |
@@ -29,27 +30,64 @@ Components use tokens, not `dark:` classes. The few older pages that still use
 ## Layout and breakpoints
 
 - Root (`app/root.tsx`) renders the rail and an `<Outlet />`. At 1024px and up
-  (`lg:`) the page is a fixed-height app and each pane scrolls on its own.
-- `app/routes/split.tsx` is a layout route holding the list pane. Its loader returns
-  the post list, sorted by `?sort=hot|new|top`. Its children render in the reading
-  pane: `/` (a hint) and `/p/:post`. The list pane stays mounted when the child
-  changes, so scroll, filter text and the keyboard cursor survive opening a post.
-- Below 1024px the panes stack and show one at a time: the list on `/`, the post
-  with a back link on `/p/:post`. The rail becomes a top bar.
+  (`lg:`) the page is a fixed-height app and the feed and thread scroll on their own.
+- `app/routes/split.tsx` is a layout route holding the feed. Its loader returns the
+  post list, sorted by `?sort=hot|new|top`. Its children render the thread:
+  `/` renders nothing and `/p/:post` renders the post.
+- There is one feed rendering: 520px wide at 1024px and up, with the search field,
+  sort tabs and density switch at its top. On `/` it sits in the centre with empty
+  sides. On `/p/:post` it sits at the left edge and the thread takes the rest.
+  Width is the same in both places, so the move never reflows the feed.
+- The feed section is always the first child of the layout, so it stays mounted
+  across `/` and `/p/:post`. Scroll, filter text and the keyboard cursor survive.
+- Below 1024px the feed is full width and always rendered. The thread is a fixed
+  full-screen layer that slides in from the right. Because the page itself scrolls
+  there, `ScrollRestoration` uses one key for `/` and `/p/:post` so the feed's
+  scroll comes back when the thread closes.
 - Other pages (login, settings, forms) render inside the `Layout` frame beside the rail.
 - Tags and Saved rail items are disabled until those pages exist.
 
+## Motion
+
+Opening a thread from `/` and closing it back to `/` run as view transitions,
+through React Router's `viewTransition` on the row links, the "← Feed" link and
+`navigate(..., { viewTransition: true })`. This includes browser Back. The feed has
+`view-transition-name: feed` and the thread has `thread`; the CSS is at the end of
+`app/tailwind.css`.
+
+- `feed`: the group moves between the centre and the left edge (0.38s).
+- `thread`: slides in from the right (48px with a fade at 1024px and up, the full
+  width below) and slides out again (0.22s).
+- Choosing another post while one is open is a plain navigation: the thread swaps
+  and the feed does not move.
+- Under `prefers-reduced-motion: reduce` every view-transition animation is off.
+- Browsers without the View Transitions API navigate without motion.
+
+## Closing a thread
+
+Escape, browser Back and the "← Feed" link all return to `/` and keep the `?sort=`.
+Escape is ignored while a field, menu or dialog has focus, or when another handler
+already used the key. The feed's scroll and cursor are kept because it never unmounts.
+
+The thread is not reloaded when only `?sort=` changes (`shouldRevalidate` in
+`routes/post.tsx`).
+
 ## Keyboard map
 
-Active on the list pane, except while typing in a field or inside a menu or dialog.
+Active on the feed, except while typing in a field or inside a menu or dialog.
 
 | Key     | Action                                                                  |
 | ------- | ----------------------------------------------------------------------- |
 | `j`     | move the list cursor down (focuses the row)                             |
 | `k`     | move the cursor up                                                      |
 | `Enter` | open the row: a focused row follows its link; with no focus, the cursor row |
+| `Esc`   | close the open thread and return to the feed                            |
 
 The cursor logic is `navReducer` and `keyIntent` in `app/utils/listNav.ts`.
+
+Each feed row has an upvote button (the same `/api/vote` form as the thread), the title
+and the comment count, the last two linking to the thread. A save button is not built yet;
+the row has no slot for it.
 
 ## Theme and density
 

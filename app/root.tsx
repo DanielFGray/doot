@@ -9,6 +9,7 @@ import {
   useHref,
   useLoaderData,
   useNavigate,
+  type Location,
 } from 'react-router'
 import { Rail } from '~/components/shell/Rail'
 import { usePrefs } from '~/components/shell/prefs'
@@ -26,6 +27,10 @@ export const middleware: Route.MiddlewareFunction[] = [appMiddleware]
 
 export function loader({ context, request }: Route.LoaderArgs) {
   return { user: getUser(context), prefs: parsePrefs(request.headers.get('Cookie')) }
+}
+
+function scrollKey(location: Location) {
+  return /^\/(p\/[^/]+)?$/.test(location.pathname) ? 'feed' : location.key
 }
 
 export default function App() {
@@ -51,7 +56,8 @@ export default function App() {
             </div>
           </div>
         </RouterProvider>
-        <ScrollRestoration />
+        {/* Opening or closing a thread keeps the feed's scroll below 1024px, where the page itself scrolls. */}
+        <ScrollRestoration getKey={scrollKey} />
         <Scripts />
       </body>
     </html>

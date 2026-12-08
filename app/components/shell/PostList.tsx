@@ -1,7 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import {
   Input,
-  Link,
   SearchField,
   Tab,
   TabList,
@@ -9,7 +8,7 @@ import {
   ToggleButton,
   ToggleButtonGroup,
 } from 'react-aria-components'
-import { useFetcher, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useFetcher, useLocation, useNavigate, useParams } from 'react-router'
 import { tv } from 'tailwind-variants'
 import { keyIntent, navReducer } from '~/utils/listNav'
 import { preview, shortAge, sorts, type Sort } from '~/utils/posts'
@@ -25,7 +24,7 @@ const segment = tv({
 })
 
 const row = tv({
-  base: 'flex w-full gap-3 rounded-lg px-3 text-left text-ink no-underline outline-none hover:bg-sel/50 focus-visible:ring-2 focus-visible:ring-accent',
+  base: 'flex w-full gap-3 rounded-lg px-3 text-left text-ink hover:bg-sel/50 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent',
   variants: {
     density: { compact: 'py-[9px]', cards: 'py-3.5' },
     current: { true: 'bg-sel hover:bg-sel' },
@@ -71,13 +70,19 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
         targetIsEditable: !!target?.closest(
           'input, textarea, select, [contenteditable], [role=menu], [role=dialog]',
         ),
+        defaultPrevented: e.defaultPrevented,
       })
-      if (intent === 'open') {
+      if (intent === 'close') {
+        if (openId) {
+          e.preventDefault()
+          void navigate({ pathname: '/', search }, { viewTransition: true })
+        }
+      } else if (intent === 'open') {
         // With a row focused, Enter already follows its link; only act when nothing has focus.
         const id = visible[nav.cursor]?.postId
         if (id && target === document.body) {
           e.preventDefault()
-          void navigate(`/p/${id}${search}`)
+          void navigate(`/p/${id}${search}`, { viewTransition: !openId })
         }
       } else if (intent) {
         e.preventDefault()
@@ -87,7 +92,7 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [visible, nav.cursor, navigate, search])
+  }, [visible, nav.cursor, navigate, search, openId])
 
   return (
     <>
@@ -112,36 +117,44 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
       <ol className="m-0 list-none p-1.5">
         {visible.map((p, i) => (
           <li key={p.postId}>
-            <Link
-              href={`/p/${p.postId}${search}`}
-              ref={el => {
-                if (el) rows.current.set(p.postId, el)
-                else rows.current.delete(p.postId)
-              }}
+            <div
               aria-current={p.postId === openId ? 'page' : undefined}
-              onFocus={() => {
-                if (nav.cursor !== i) dispatch({ type: 'set', cursor: i })
-              }}
               className={row({ density, current: p.postId === openId })}
             >
-              <span
-                className={`flex w-[34px] shrink-0 flex-col items-center font-mono text-xs ${p.currentUserVoted === 'up' ? 'text-link' : 'text-muted'}`}
-              >
-                <Icon name="up" size={14} strokeWidth={2.5} />
-                {p.score}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
-                <span className="leading-[1.35] font-semibold">{p.title}</span>
+              <VoteButton post={p} />
+              <div className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
+                <Link
+                  to={`/p/${p.postId}${search}`}
+                  // Moving the feed is only for opening a thread; switching posts swaps in place.
+                  viewTransition={!openId}
+                  ref={el => {
+                    if (el) rows.current.set(p.postId, el)
+                    else rows.current.delete(p.postId)
+                  }}
+                  onFocus={() => {
+                    if (nav.cursor !== i) dispatch({ type: 'set', cursor: i })
+                  }}
+                  className="leading-[1.35] font-semibold text-ink no-underline outline-none hover:underline"
+                >
+                  {p.title}
+                </Link>
                 {density === 'cards' && p.body && (
                   <span className="leading-normal text-muted">{preview(p.body)}</span>
                 )}
                 <span className="text-xs text-muted">
                   {p.username} · <span suppressHydrationWarning>{shortAge(p.createdAt, now)}</span>{' '}
-                  · {p.commentCount} {p.commentCount === 1 ? 'comment' : 'comments'}
+                  ·{' '}
+                  <Link
+                    to={`/p/${p.postId}${search}`}
+                    viewTransition={!openId}
+                    className="text-muted no-underline hover:text-ink hover:underline"
+                  >
+                    {p.commentCount} {p.commentCount === 1 ? 'comment' : 'comments'}
+                  </Link>
                   {p.tags.length > 0 && ` · ${p.tags.join(', ')}`}
                 </span>
-              </span>
-            </Link>
+              </div>
+            </div>
           </li>
         ))}
       </ol>
@@ -151,6 +164,29 @@ export function PostList({ posts, sort }: { posts: ListPost[]; sort: Sort }) {
         </p>
       )}
     </>
+  )
+}
+
+/** Upvote toggle. Signed-out visitors are sent to the login page by the vote action. */
+function VoteButton({ post }: { post: ListPost }) {
+  const vote = useFetcher()
+  const upvoted = post.currentUserVoted === 'up'
+  return (
+    <vote.Form method="post" action="/api/vote" className="contents">
+      <input type="hidden" name="id" value={post.postId} />
+      <input type="hidden" name="type" value="post" />
+      <button
+        type="submit"
+        name="vote"
+        value={upvoted ? 'null' : 'up'}
+        aria-pressed={upvoted}
+        aria-label={upvoted ? 'Remove upvote' : 'Upvote'}
+        className={`flex w-[34px] shrink-0 cursor-pointer flex-col items-center self-start rounded-md border-0 bg-transparent p-0 font-mono text-xs outline-none hover:text-link focus-visible:ring-2 focus-visible:ring-accent ${upvoted ? 'text-link' : 'text-muted'}`}
+      >
+        <Icon name="up" size={14} strokeWidth={2.5} />
+        {post.score}
+      </button>
+    </vote.Form>
   )
 }
 

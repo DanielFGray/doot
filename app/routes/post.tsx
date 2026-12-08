@@ -1,11 +1,12 @@
 import { Effect } from 'effect'
 import { useState } from 'react'
-import { Link, data } from 'react-router'
+import { Link, data, useLocation, type ShouldRevalidateFunction } from 'react-router'
 import { Comment } from '~/components/CommentCard'
 import { PostArticle } from '~/components/shell/PostArticle'
 import { Posts } from '~/server/posts.server'
 import { getUser, run } from '~/server/runtime.server'
 import { byCommentSort } from '~/utils'
+import { isSearchOnlyChange } from '~/utils/posts'
 import { SelectMenu } from '~/components/Forms'
 import type { Route } from './+types/post'
 
@@ -21,6 +22,14 @@ export async function loader({ context, params }: Route.LoaderArgs) {
   return post ? { post } : data({ post }, { status: 404 })
 }
 
+/** The feed's `?sort=` changes the URL but not the post, so the open thread keeps its data. */
+export const shouldRevalidate: ShouldRevalidateFunction = ({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate,
+}) => (!formMethod && isSearchOnlyChange(currentUrl, nextUrl) ? false : defaultShouldRevalidate)
+
 const SortNames = {
   popularity: 'Popularity',
   score: 'Score',
@@ -35,12 +44,13 @@ const sortItems: Array<{ label: string; value: keyof typeof SortNames }> = [
 
 export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
   const user = matches[0].loaderData.user
+  const { search } = useLocation()
   const [commentSort, setCommentSort] = useState<keyof typeof SortNames>('popularity')
   if (!post) {
     return (
       <div className="flex flex-col gap-3 p-6 lg:p-10">
-        <Link to="/" className="text-muted lg:hidden">
-          Back to posts
+        <Link to={{ pathname: '/', search }} viewTransition className="text-muted">
+          ← Feed
         </Link>
         <p>Post not found.</p>
       </div>

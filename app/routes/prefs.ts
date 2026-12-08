@@ -2,7 +2,7 @@ import { data } from 'react-router'
 import { DENSITY_COOKIE, THEME_COOKIE, densityInput, prefCookie, themeInput } from '~/utils/prefs'
 import type { Route } from './+types/prefs'
 
-/** Resource route: stores the theme override and density in cookies. Posted by the rail and list pane. */
+/** Resource route: stores the theme override and density in cookies. Posted by the rail and feed. */
 export async function action({ request }: Route.ActionArgs) {
   const form = await request.formData()
   const headers = new Headers()
