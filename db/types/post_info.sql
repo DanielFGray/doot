@@ -1,4 +1,4 @@
--- drop-code drop type post_info
+drop type if exists post_info cascade;
 create type post_info as (
   "postId" text,
   title text,

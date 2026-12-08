@@ -1,4 +1,3 @@
--- drop-code drop function change_password
 create or replace function change_password(
   user_id uuid,
   old_password text,

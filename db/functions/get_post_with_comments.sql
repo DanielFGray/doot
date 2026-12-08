@@ -1,4 +1,3 @@
--- drop-code drop function get_post_with_comments
 -- require types/post_with_comments.sql
 -- require functions/score_post.sql
 -- require functions/comment_count.sql

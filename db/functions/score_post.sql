@@ -1,4 +1,3 @@
--- drop-code drop function score_post
 create or replace function score_post(
   post_id text
 ) returns int as $$

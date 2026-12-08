@@ -1,4 +1,3 @@
--- drop-code drop function search_posts
 -- require types/search_results.sql
 -- require functions/score_post.sql
 -- require functions/comment_count.sql

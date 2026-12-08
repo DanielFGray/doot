@@ -1,4 +1,4 @@
--- drop-code drop type comment_info
+drop type if exists comment_info cascade;
 create type comment_info as (
   "commentId" uuid,
   "postId" text,

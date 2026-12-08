@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   doot:
     build: .
@@ -10,35 +8,25 @@ services:
       - appnet
 
   db:
-    # image: postgres:alpine
-    build: postgres/
-    command:
-      postgres
-        -c shared_preload_libraries=pg_stat_statements
-        -c pg_stat_statements.track=all
-        -c log_destination=stderr
+    image: postgres:18
     environment:
       - POSTGRES_USER=${ROOT_DATABASE_USER}
       - POSTGRES_PASSWORD=${ROOT_DATABASE_PASSWORD}
     volumes:
-      - /var/run/postgresql:/var/run/postgresql
-    #   - ./pgscripts:/docker-entrypoint-initdb.d
-    #   - ./data:/var/lib/postgresql/data
+      # postgres 18 images keep the versioned data directory under /var/lib/postgresql
+      - dbdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER"']
+      interval: 2s
+      timeout: 3s
+      retries: 30
     networks:
       - appnet
     ports:
-      - 5432:5432
-
-  migrations:
-    image: amacneil/dbmate
-    volumes:
-      - ./migrations:/db/migrations
-    networks:
-      - appnet
-    depends_on:
-      - db
-    environment:
-      DATABASE_URL: postgres://${DATABASE_OWNER}:${DATABASE_OWNER_PASSWORD}@db:5432/${DATABASE_NAME}?sslmode=disable
+      - 127.0.0.1:${DATABASE_PORT:-5432}:5432
 
 networks:
   appnet:
+
+volumes:
+  dbdata:

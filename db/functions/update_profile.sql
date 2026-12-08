@@ -1,4 +1,3 @@
--- drop-code drop function update_profile
 create or replace function update_profile(
   user_id uuid,
   patch jsonb,

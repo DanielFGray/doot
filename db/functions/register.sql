@@ -1,4 +1,3 @@
--- drop-code drop function register
 create or replace function register(
   username citext,
   password text,

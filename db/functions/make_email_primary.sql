@@ -1,4 +1,3 @@
--- drop-code drop function make_email_primary
 create or replace function make_email_primary(
   email_id uuid,
   user_id uuid

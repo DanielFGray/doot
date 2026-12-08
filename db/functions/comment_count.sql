@@ -1,4 +1,3 @@
--- drop-code drop function comment_count
 create or replace function comment_count(
   post_id text
 ) returns int as $$

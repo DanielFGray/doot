@@ -1,4 +1,3 @@
--- drop-code drop function comment_tree
 -- require types/comment_info.sql
 -- require functions/score_post.sql
 -- require functions/post_popularity.sql

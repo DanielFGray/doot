@@ -1,4 +1,4 @@
--- drop-code drop view top_tags
+drop view if exists top_tags cascade;
 create or replace view top_tags as
   select
     unnest(tags) as tag,

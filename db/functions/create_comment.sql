@@ -1,4 +1,3 @@
--- drop-code drop function create_comment
 create or replace function create_comment(
   post_id text,
   body text,

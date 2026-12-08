@@ -1,4 +1,4 @@
--- drop-code drop type post_with_comments
+drop type if exists post_with_comments cascade;
 create type post_with_comments as (
   "postId" text,
   tags tag[],

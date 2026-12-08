@@ -1,4 +1,3 @@
--- drop-code drop function create_post
 create or replace function create_post(
   title text,
   body text,

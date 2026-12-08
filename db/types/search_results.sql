@@ -1,4 +1,4 @@
--- drop-code drop type search_results
+drop type if exists search_results cascade;
 create type search_results as (
   "postId" text,
   title text,

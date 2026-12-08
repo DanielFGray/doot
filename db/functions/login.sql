@@ -1,4 +1,3 @@
--- drop-code drop function login
 create or replace function login(
   username citext,
   password text

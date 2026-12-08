@@ -1,4 +1,3 @@
--- drop-code drop function post_popularity
 create or replace function post_popularity(
   score bigint,
   created_at timestamptz,

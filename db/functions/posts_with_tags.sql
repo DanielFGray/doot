@@ -1,4 +1,3 @@
--- drop-code drop function posts_with_tags
 -- require types/post_info.sql
 -- require functions/score_post.sql
 -- require functions/comment_count.sql
