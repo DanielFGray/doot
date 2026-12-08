@@ -1,6 +1,6 @@
 # doot
 
-a reddit clone built with React Router, Effect, tailwind, and postgres
+a Reddit-style community site (tagged posts, votes, threaded comments) read through a Twitter-style single feed, built with React Router, Effect, Tailwind and Postgres
 
 ## running it
 
