@@ -134,9 +134,45 @@ in `app/utils/prefs.ts`.
 Interactive parts of the shell use react-aria-components: rail links and buttons,
 the density `ToggleButtonGroup`, sort `Tabs`, the account `Menu` and `SearchField`.
 A `RouterProvider` in the root makes their `href`s client-side navigations.
-Styles use tailwind-variants (`tv`). Comment threads and the delete dialogs use
-react-aria-components too. `Forms.tsx` and `TagPicker` still use Headless UI and the
-older styling.
+Styles use tailwind-variants (`tv`). Comment threads, the delete dialogs, forms and the
+tag picker use react-aria-components too. Headless UI is no longer a dependency.
+
+## Forms
+
+Every form is an `AppForm` (`components/form.tsx`): a react-aria `Form` that submits
+through React Router (`useSubmit`, or a fetcher passed as `submit`), so the page does not
+reload. Without JavaScript it posts natively to its `action`. Inputs are `Field`s
+(react-aria `TextField` with a label, hint and `FieldError`).
+
+Actions report field problems as `{ fieldErrors: { [inputName]: message } }`, with 400 (or
+409). `fieldErrorsOf` (`utils/formErrors.ts`) turns that into the `validationErrors` of the
+`Form`, so each message shows under the input with the same `name`, with `aria-invalid` and
+`aria-describedby` set by react-aria. `formError` is for problems that belong to no field
+and renders as an alert. A login with wrong credentials is a `password` field error.
+Passwords are never echoed back to the page.
+
+## New post
+
+There is one post form, `PostForm`. It is used by `/create-post` (the no-JS page),
+`/edit-post` and the rail's dialog, and all of them post to the same actions.
+
+- The rail's + button (signed in) opens a modal dialog over the feed (`NewPostDialog`). It
+  posts to `/create-post` through a fetcher. Field errors come back into the dialog. A created
+  post redirects to `/p/:id`; a route change while the dialog is open closes it, so the new
+  post opens in the reading pane. Signed out, + is a link to `/create-post`, which sends the
+  visitor to log in. The account menu still links to `/create-post`.
+- Escape closes the dialog (its focus is inside `role=dialog`, so the feed's Escape handler
+  ignores the key and the open thread stays). Focus returns to the + button. While the tag
+  suggestions are open, the first Escape closes them.
+- The body field has Write and Preview tabs; the textarea stays mounted so it always submits.
+
+## Tag picker
+
+`TagPicker` shows chosen tags as removable chips (`TagGroup`; Backspace or Delete on a focused
+chip removes it) and a `ComboBox` that adds more. Suggestions come from `/api/tags` (popular
+tags with counts). Enter or comma adds the typed text as a new tag; Enter on a highlighted
+suggestion adds that one. The chips submit as the comma-separated `tags` field the actions
+read. A server error for `tags` shows on the combo box until the list changes.
 
 ## Comment threads
 

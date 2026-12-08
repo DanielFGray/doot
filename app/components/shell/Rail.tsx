@@ -5,6 +5,7 @@ import type { SessionUser } from '~/server/sessions.server'
 import { feedBase } from '~/utils/posts'
 import { nextTheme } from '~/utils/prefs'
 import { Icon, type iconPaths } from './Icon'
+import { NewPostButton } from './NewPostDialog'
 import { usePrefs } from './prefs'
 
 const railItem = tv({
@@ -44,12 +45,11 @@ export function Rail({ user }: { user: SessionUser | null }) {
       {/* Tags has no page yet; it stays visible so the rail matches the design. */}
       <RailLink label="Tags" icon="tags" disabled />
       <RailLink label="Saved" icon="saved" href="/saved" current={saved} />
-      <RailLink
-        label="New post"
-        icon="plus"
-        href="/create-post"
-        current={pathname === '/create-post'}
-      />
+      {user ? (
+        <NewPostButton className={railItem()} />
+      ) : (
+        <RailLink label="New post" icon="plus" href="/create-post" />
+      )}
       <div className="ml-auto flex flex-row items-center gap-2.5 lg:mt-auto lg:ml-0 lg:flex-col">
         <ThemeToggle />
         <AccountMenu user={user} />

@@ -26,8 +26,6 @@
     "@effect/sql-pg": "4.2.1",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
-    "@headlessui/react": "^1.6.3",
-    "@heroicons/react": "^1.0.5",
     "effect": "4.2.1",
     "inquirer": "^9.1.4",
     "isbot": "5",

@@ -1,151 +1,176 @@
-import { Combobox } from '@headlessui/react'
-import { useEffect, useState } from 'react'
-import { clsx } from '~/utils/classNames'
+import { useContext, useEffect, useState, type ReactElement } from 'react'
+import {
+  Button,
+  ComboBox,
+  ComboBoxStateContext,
+  FieldError,
+  Input,
+  Label,
+  ListBox,
+  ListBoxItem,
+  Popover,
+  Tag,
+  TagGroup,
+  TagList,
+  Text,
+} from 'react-aria-components'
+import { tv } from 'tailwind-variants'
 
-export function TagPicker({ defaultValue }: { defaultValue?: string }) {
-  const [query, setQuery] = useState(defaultValue ?? '')
-  const [selection, setSelection] = useState<string[]>(defaultValue?.split(',') ?? [])
-  const [values, setValues] = useState<Array<{ tag: string; count: number }>>([])
-  useEffect(() => {
-    if (query) {
-      void fetch(`/api/tags?query=${query}`)
-        .then(res => res.json())
-        .then((rows: unknown) => {
-          if (Array.isArray(rows)) setValues(rows.filter(isTagCount))
-        })
-    }
-  }, [query])
+const picker = tv({
+  slots: {
+    root: 'flex flex-col gap-1.5',
+    label: 'text-sm font-medium',
+    chips: 'm-0 flex list-none flex-wrap gap-1.5 p-0',
+    chip: 'flex cursor-default items-center gap-1 rounded-md bg-sel py-0.5 pr-1 pl-2 text-sm text-ink outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-accent',
+    remove:
+      'flex size-5 items-center justify-center rounded-sm border-0 bg-transparent p-0 text-muted outline-none hover:text-ink data-[focus-visible]:ring-2 data-[focus-visible]:ring-accent',
+    input:
+      'box-border w-full rounded-lg border border-line bg-pane px-3 py-2 text-ink outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent data-[invalid]:border-red-500',
+    popover:
+      'w-(--trigger-width) rounded-lg border border-line bg-pane p-1 text-sm text-ink shadow-lg',
+    option:
+      'flex cursor-default items-center justify-between rounded-md px-2.5 py-1.5 outline-none data-[focused]:bg-sel',
+    count: 'text-muted',
+    hint: 'text-[13px] text-muted',
+    error: 'text-[13px] text-red-500',
+  },
+})
+
+const noTags: readonly string[] = []
+
+type TagCount = { tag: string; count: number }
+
+/**
+ * Chosen tags as removable chips (Backspace or Delete on a focused chip removes it), and a
+ * combo box that adds more: pick a popular tag from `/api/tags`, or type a new one and press
+ * Enter or comma. The chips submit as one comma-separated `tags` field, which is what the
+ * post actions read. `errors` is the form's server field errors; the `tags` entry shows until
+ * the tag list changes.
+ */
+export function TagPicker({
+  defaultValue = noTags,
+  errors,
+}: {
+  defaultValue?: readonly string[]
+  errors?: Record<string, string>
+}) {
+  const [tags, setTags] = useState<readonly string[]>(defaultValue)
+  const [query, setQuery] = useState('')
+  const [dismissedFor, setDismissedFor] = useState<unknown>(null)
+  const popular = usePopularTags()
+  const { root, label, chips, chip, remove, input, popover, option, count, hint, error } = picker()
+  const serverError = errors?.tags && dismissedFor !== errors ? errors.tags : undefined
+
+  const change = (next: readonly string[]) => {
+    setTags(next)
+    setDismissedFor(errors)
+  }
+  const add = (raw: string) => {
+    const tag = raw.replaceAll(',', '').trim()
+    if (tag && !tags.includes(tag)) change([...tags, tag])
+    setQuery('')
+  }
+  const options = popular.filter(
+    ({ tag }) => !tags.includes(tag) && tag.toLowerCase().includes(query.trim().toLowerCase()),
+  )
+
   return (
-    <Combobox
-      value={selection}
-      onChange={(tags: string[]) => setSelection(tags)}
-      name="tags"
-      multiple
-    >
-      <Combobox.Label className="block text-sm font-medium leading-5 text-gray-900 dark:text-gray-300">
-        Tags
-      </Combobox.Label>
-
-      <div className="relative">
-        <span className="inline-block w-full rounded-md shadow-xs">
-          <div className="relative w-full cursor-default rounded-md border border-gray-300 bg-white py-2 pl-2 pr-10 text-left focus-within:border-primary-700 focus-within:outline-hidden focus-within:ring-1 focus-within:ring-primary-700 dark:border-gray-700 dark:bg-gray-800 sm:text-sm sm:leading-5">
-            <span className="block flex flex-wrap gap-2">
-              {selection?.map(tag => (
-                <span
-                  key={tag}
-                  className="flex items-center gap-1 rounded-sm bg-primary-50 px-2 py-0.5 dark:bg-primary-700"
-                >
-                  <span>{tag}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${tag}`}
-                    className="flex"
-                    onClick={e => {
-                      e.stopPropagation()
-                      e.preventDefault()
-                      setSelection(existing => existing?.filter(p => p !== tag))
-                    }}
-                  >
-                    <svg
-                      className="h-4 w-4 hover:text-primary-900"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M6 18L18 6M6 6l12 12"
-                      />
-                    </svg>
-                  </button>
-                </span>
-              ))}
-              <Combobox.Input
-                onChange={event => setQuery(event.target.value)}
-                className="w-full border-none bg-white p-0 focus:ring-0 dark:bg-gray-800"
-                placeholder="Search..."
-              />
-            </span>
-            <Combobox.Button className="absolute inset-y-0 right-0 flex items-center pr-2">
-              <svg
-                className="h-5 w-5 text-gray-400"
-                viewBox="0 0 20 20"
-                fill="none"
-                stroke="currentColor"
-              >
-                <path
-                  d="M7 7l3-3 3 3m0 6l-3 3-3-3"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Combobox.Button>
-          </div>
-        </span>
-
-        <div className="mt-1 w-full rounded-md bg-white shadow-sm dark:bg-gray-800">
-          <Combobox.Options className="max-h-60 overflow-auto rounded-md py-1 text-base leading-6 focus:outline-hidden sm:text-sm sm:leading-5">
-            {values
-              .filter(({ tag }) => tag?.includes(query))
-              .map(({ tag, count }) => (
-                <Combobox.Option
-                  key={tag}
-                  value={tag}
-                  className={({ active }) =>
-                    clsx(
-                      'relative cursor-default select-none py-2 pl-3 pr-9 focus:outline-hidden',
-                      active ? 'bg-primary-600 text-white' : 'text-gray-900 dark:text-gray-300',
-                    )
-                  }
-                >
-                  {({ active, selected }) => (
-                    <>
-                      <span
-                        className={clsx(
-                          'block truncate',
-                          selected ? 'font-semibold' : 'font-normal',
-                        )}
-                      >
-                        {tag}
-                        {count && (
-                          <>
-                            {' '}
-                            {count} post{count === 1 ? '' : 's'}
-                          </>
-                        )}
-                      </span>
-                      {selected && (
-                        <span
-                          className={clsx(
-                            'absolute inset-y-0 right-0 flex items-center pr-4',
-                            active ? 'text-white' : 'text-primary-600',
-                          )}
-                        >
-                          <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                            <path
-                              fillRule="evenodd"
-                              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                              clipRule="evenodd"
-                            />
-                          </svg>
-                        </span>
-                      )}
-                    </>
-                  )}
-                </Combobox.Option>
-              ))}
-          </Combobox.Options>
-        </div>
-      </div>
-    </Combobox>
+    <div className={root()}>
+      <input type="hidden" name="tags" value={tags.join(',')} />
+      <ComboBox
+        allowsCustomValue
+        items={options}
+        inputValue={query}
+        onInputChange={setQuery}
+        selectedKey={null}
+        onSelectionChange={key => {
+          if (typeof key === 'string') add(key)
+        }}
+        isInvalid={serverError != null}
+        className={root()}
+      >
+        <Label className={label()}>Tags</Label>
+        <AddOnEnter add={add}>
+          <Input placeholder="Add a tag" className={input()} />
+        </AddOnEnter>
+        <Text slot="description" className={hint()}>
+          Up to five. Enter or comma adds a tag.
+        </Text>
+        <FieldError className={error()}>{serverError}</FieldError>
+        <Popover className={popover()}>
+          <ListBox items={options} aria-label="Popular tags" className="outline-none">
+            {({ tag, count: n }) => (
+              <ListBoxItem id={tag} textValue={tag} className={option()}>
+                {tag}
+                <span className={count()}>{n}</span>
+              </ListBoxItem>
+            )}
+          </ListBox>
+        </Popover>
+      </ComboBox>
+      <TagGroup
+        aria-label="Selected tags"
+        onRemove={keys => change(tags.filter(t => !keys.has(t)))}
+      >
+        <TagList
+          items={tags.map(id => ({ id }))}
+          className={chips()}
+          renderEmptyState={() => <span className={hint()}>No tags yet.</span>}
+        >
+          {({ id }) => (
+            <Tag id={id} textValue={id} className={chip()}>
+              {id}
+              <Button slot="remove" aria-label={`Remove ${id}`} className={remove()}>
+                ×
+              </Button>
+            </Tag>
+          )}
+        </TagList>
+      </TagGroup>
+    </div>
   )
 }
 
-function isTagCount(x: unknown): x is { tag: string; count: number } {
+/**
+ * Turns Enter or comma on the combo box input into "add what was typed", unless Enter
+ * is choosing the highlighted option. Enter never submits the form from this input.
+ */
+function AddOnEnter({ add, children }: { add: (value: string) => void; children: ReactElement }) {
+  const state = useContext(ComboBoxStateContext)
+  return (
+    <div
+      onKeyDownCapture={e => {
+        const value = state?.inputValue ?? ''
+        if (e.key === 'Enter' && state?.selectionManager.focusedKey != null && state.isOpen) return
+        if ((e.key === 'Enter' || e.key === ',') && e.target instanceof HTMLInputElement) {
+          e.preventDefault()
+          e.stopPropagation()
+          if (value.trim()) add(value)
+          state?.close()
+        }
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function usePopularTags() {
+  const [rows, setRows] = useState<TagCount[]>([])
+  useEffect(() => {
+    const ctrl = new AbortController()
+    fetch('/api/tags', { signal: ctrl.signal })
+      .then(res => res.json())
+      .then((data: unknown) => {
+        if (Array.isArray(data)) setRows(data.filter(isTagCount))
+      })
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [])
+  return rows
+}
+
+function isTagCount(x: unknown): x is TagCount {
   return (
     typeof x === 'object' &&
     x !== null &&

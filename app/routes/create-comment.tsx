@@ -17,7 +17,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (form._tag === 'None') return data({ formError: 'invalid comment' }, { status: 400 })
   const { body, postId, parentId } = form.value
   if (body.length < 1) {
-    return data({ fieldError: { body: 'please enter a comment' } }, { status: 400 })
+    return data({ fieldErrors: { body: 'please enter a comment' } }, { status: 400 })
   }
   const commentId = await run(
     context,
