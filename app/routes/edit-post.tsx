@@ -1,13 +1,11 @@
 import { Effect, Schema } from 'effect'
-import { useState } from 'react'
-import { Form, data, redirect } from 'react-router'
-import { CreatePostForm } from '~/components/CreatePost'
-import { Button } from '~/components/Forms'
+import { data, redirect } from 'react-router'
 import { Layout } from '~/components/Layout'
+import { PostForm } from '~/components/PostForm'
 import { readForm } from '~/server/forms.server'
 import { Posts } from '~/server/posts.server'
 import { requireUser, run } from '~/server/runtime.server'
-import { validatePost, normalizePostTags } from '~/utils/validators'
+import { normalizePostTags, validatePost } from '~/utils/validators'
 import type { Route } from './+types/edit-post'
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -22,48 +20,25 @@ export async function loader({ request, context }: Route.LoaderArgs) {
         ),
       )
     : null
-  return { user, post }
+  return { post }
 }
 
 export default function EditPostPage({ loaderData: { post }, actionData }: Route.ComponentProps) {
-  const [stateErrors, setFieldErrors] = useState(
-    actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : undefined,
-  )
-  const fieldErrors = {
-    ...(actionData && 'fieldErrors' in actionData ? actionData.fieldErrors : {}),
-    ...stateErrors,
-  }
   return (
     <Layout>
       {!post ? (
         'post not found'
       ) : (
-        <Form
-          method="post"
-          action={`/edit-post?id=${post.postId}`}
-          className="mx-auto flex h-full max-w-7xl flex-col *:not-first:border-t *:not-first:border-gray-200 px-4 dark:*:not-first:border-gray-700 sm:px-6"
-          onSubmit={ev => {
-            const { title, body, tags } = Object.fromEntries(new FormData(ev.currentTarget))
-            if (typeof title !== 'string' || typeof body !== 'string' || typeof tags !== 'string')
-              return
-            const tagList = normalizePostTags(tags)
-            const fields = { title, body, tags: tagList }
-            const errors = validatePost(fields)
-            const hasError = Object.values(errors).some(Boolean)
-            if (hasError) {
-              ev.preventDefault()
-              setFieldErrors(errors)
-            }
-          }}
-        >
-          <CreatePostForm defaultValues={post} fieldErrors={fieldErrors} />
-          <div className="justify-end gap-2 py-4">
-            <Button type="submit" primary>
-              Update Post
-            </Button>
-          </div>
-          <input type="hidden" name="id" value={post.postId} />
-        </Form>
+        <div className="mx-auto max-w-xl">
+          <h1 className="mt-0 mb-4 text-lg font-semibold">Edit post</h1>
+          <PostForm
+            result={actionData}
+            defaultValues={{ ...post, tags: normalizePostTags(post.tags) }}
+            postId={post.postId}
+            action={`/edit-post?id=${post.postId}`}
+            submitLabel="Update post"
+          />
+        </div>
       )}
     </Layout>
   )

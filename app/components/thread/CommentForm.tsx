@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react'
 import { Button, FieldError, Label, Text, TextArea, TextField } from 'react-aria-components'
 import { useFetcher } from 'react-router'
 import { tv } from 'tailwind-variants'
+import { AppForm } from '~/components/form'
+import { fieldErrorsOf } from '~/utils/formErrors'
 
 const form = tv({
   slots: {
@@ -34,7 +36,7 @@ export function CommentForm(props: Props) {
   const fetcher = useFetcher<{
     commentId?: string
     formError?: string
-    fieldError?: { body?: string }
+    fieldErrors?: { body?: string }
   }>()
   const { field, area, cancel, submit } = form()
   const done = useRef(onDone)
@@ -45,11 +47,12 @@ export function CommentForm(props: Props) {
   useEffect(() => {
     if (succeeded) done.current()
   }, [succeeded])
-  const error = fetcher.data?.formError ?? fetcher.data?.fieldError?.body
+  const formError = fetcher.data?.formError
   const saving = fetcher.state !== 'idle'
   return (
-    <fetcher.Form
-      method="post"
+    <AppForm
+      errors={fieldErrorsOf(fetcher.data)}
+      submit={target => void fetcher.submit(target)}
       action={props.kind === 'create' ? '/create-comment' : '/edit-comment'}
       className="flex flex-col gap-2"
     >
@@ -64,7 +67,6 @@ export function CommentForm(props: Props) {
       <TextField
         name="body"
         defaultValue={props.kind === 'edit' ? props.defaultValue : ''}
-        isInvalid={error != null}
         className={field()}
       >
         <Label className="sr-only">{label}</Label>
@@ -81,8 +83,13 @@ export function CommentForm(props: Props) {
         <Text slot="description" className="sr-only">
           Markdown is supported.
         </Text>
-        {error && <FieldError className="text-[13px] text-red-500">{error}</FieldError>}
+        <FieldError className="text-[13px] text-red-500" />
       </TextField>
+      {formError && (
+        <p role="alert" className="m-0 text-[13px] text-red-500">
+          {formError}
+        </p>
+      )}
       <div className="flex justify-end gap-2">
         {onCancel && (
           <Button className={cancel()} onPress={onCancel}>
@@ -93,6 +100,6 @@ export function CommentForm(props: Props) {
           {submitLabel}
         </Button>
       </div>
-    </fetcher.Form>
+    </AppForm>
   )
 }

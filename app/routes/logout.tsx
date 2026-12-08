@@ -13,9 +13,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export function loader({ context }: Route.LoaderArgs) {
-  const user = getUser(context)
-  if (!user) throw redirect('/')
-  return { user }
+  if (!getUser(context)) throw redirect('/')
+  return null
 }
 
 export default function Logout() {

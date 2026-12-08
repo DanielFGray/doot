@@ -1,132 +1,62 @@
 import { Effect, Schema } from 'effect'
-import { useState } from 'react'
-import { Form, data, redirect, useSearchParams } from 'react-router'
+import { data, redirect, useSearchParams } from 'react-router'
 import { Layout } from '~/components/Layout'
-import { Input, Button } from '~/components/Forms'
+import { AppForm, Field, SubmitButton, formStyles } from '~/components/form'
 import { readForm } from '~/server/forms.server'
 import { run, safeRedirectPath } from '~/server/runtime.server'
 import { Sessions } from '~/server/sessions.server'
 import { Users } from '~/server/users.server'
+import { fieldErrorsOf } from '~/utils/formErrors'
 import { validateUser } from '~/utils/validators'
 import type { Route } from './+types/register'
 
 type Fields = { username: string; email: string; password: string }
+type EchoedFields = Pick<Fields, 'username' | 'email'>
 
 /** What the action reports back to the form. */
 type RegisterResult = {
   readonly formError?: string
   readonly fieldErrors?: Partial<Record<keyof Fields, string>>
-  readonly fields?: Fields
+  readonly fields?: EchoedFields
 }
 
 const reply = (result: RegisterResult, status: number) => data(result, { status })
 
 export default function Register({ actionData }: Route.ComponentProps) {
-  const [password, setPassword] = useState(actionData?.fields?.password ?? '')
   const [searchParams] = useSearchParams()
+  const { card, heading, alert } = formStyles()
   return (
     <Layout>
-      <Form
-        method="post"
-        className="mx-auto max-w-xl space-y-8 *:not-first:border-t *:not-first:border-gray-200 rounded-lg bg-gray-100 p-8 dark:*:not-first:border-gray-900 dark:bg-gray-800"
+      <AppForm
+        errors={fieldErrorsOf(actionData)}
+        className={card()}
         aria-describedby={actionData?.formError ? 'form-error-message' : undefined}
       >
-        <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">Register</h3>
-        <div className="sm:grid sm:grid-cols-3 sm:items-start sm:gap-4 sm:border-t sm:border-gray-200 sm:pt-5">
-          <label
-            htmlFor="username-input"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 sm:mt-px sm:pt-2"
-          >
-            Username
-          </label>
-          <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1 rounded-md shadow-xs">
-              <Input
-                type="text"
-                id="username-input"
-                name="username"
-                required
-                defaultValue={actionData?.fields?.username}
-                hasError={Boolean(actionData?.fieldErrors?.username)}
-              />
-            </div>
-            {actionData?.fieldErrors?.username && (
-              <p className="mt-2 text-sm text-red-600" id="username-error">
-                {actionData?.fieldErrors.username}
-              </p>
-            )}
-          </div>
+        <h1 className={heading()}>Register</h1>
+        <Field
+          label="Username"
+          name="username"
+          isRequired
+          autoComplete="username"
+          defaultValue={actionData?.fields?.username}
+        />
+        <Field
+          label="Email (optional)"
+          name="email"
+          autoComplete="email"
+          defaultValue={actionData?.fields?.email}
+        />
+        <Field label="Password" name="password" type="password" autoComplete="new-password" />
+        {actionData?.formError && (
+          <p id="form-error-message" className={alert()} role="alert">
+            {actionData.formError}
+          </p>
+        )}
+        <input type="hidden" name="redirectTo" value={searchParams.get('redirectTo') ?? ''} />
+        <div className="flex justify-end">
+          <SubmitButton>Register</SubmitButton>
         </div>
-        <div className="sm:grid sm:grid-cols-3 sm:items-start sm:gap-4 sm:border-t sm:border-gray-200 sm:pt-5">
-          <label
-            htmlFor="email-input"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 sm:mt-px sm:pt-2"
-          >
-            Email (optional)
-          </label>
-          <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1 rounded-md shadow-xs">
-              <Input
-                type="text"
-                id="email-input"
-                name="email"
-                defaultValue={actionData?.fields?.email}
-                hasError={Boolean(actionData?.fieldErrors?.email)}
-              />
-            </div>
-            {actionData?.fieldErrors?.email && (
-              <p className="mt-2 text-sm text-red-600" id="email-error">
-                {actionData?.fieldErrors.email}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="sm:grid sm:grid-cols-3 sm:items-start sm:gap-4 sm:border-t sm:border-gray-200 sm:pt-5">
-          <label
-            htmlFor="password-input"
-            className="block text-sm font-medium text-gray-700 dark:text-gray-300 sm:mt-px sm:pt-2"
-          >
-            Password
-          </label>
-          <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1">
-              <Input
-                type="password"
-                id="password-input"
-                name="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                defaultValue={actionData?.fields?.password}
-                hasError={Boolean(actionData?.fieldErrors?.password)}
-              />
-            </div>
-            {actionData?.fieldErrors?.password && (
-              <p className="mt-2 text-sm text-red-600" id="password-error">
-                {actionData?.fieldErrors.password}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="pt-5">
-          {actionData?.formError ? (
-            <div id="form-error-message">
-              <p className="text-red-600" role="alert">
-                {actionData?.formError}
-              </p>
-            </div>
-          ) : null}
-          <div className="flex justify-end">
-            <Button type="submit" primary>
-              Submit
-            </Button>
-            <input
-              type="hidden"
-              name="redirectTo"
-              value={searchParams.get('redirectTo') ?? undefined}
-            />
-          </div>
-        </div>
-      </Form>
+      </AppForm>
     </Layout>
   )
 }
@@ -143,8 +73,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   if (form._tag === 'None') return reply({ formError: 'Form not submitted correctly.' }, 400)
   const { username, email, password, redirectTo } = form.value
 
-  const fields = { username, email, password }
-  const fieldErrors = validateUser(fields)
+  const fieldErrors = validateUser({ username, email, password })
+  // The password is never sent back to the page.
+  const fields = { username, email }
   if (Object.values(fieldErrors).some(Boolean)) return reply({ fieldErrors, fields }, 400)
 
   const registered = await run(
