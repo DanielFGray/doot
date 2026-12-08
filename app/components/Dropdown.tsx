@@ -11,6 +11,7 @@ import { clsx } from '~/utils/classNames'
 
 type ListItems = Array<
   Array<{
+    id: string
     Icon: (a: any) => React.JSX.Element
     label: React.ReactNode
     action: () => void
@@ -19,7 +20,7 @@ type ListItems = Array<
 >
 
 export function ContentDropdown({
-  isOwner = false,
+  isOwner,
   ...actions
 }: {
   isOwner: boolean
@@ -27,14 +28,14 @@ export function ContentDropdown({
 ) {
   const items: ListItems = [
     [
-      { Icon: HeartIcon, label: 'Add to favorites', action: actions.favorite },
-      { Icon: UserAddIcon, label: 'Share', action: actions.share },
+      { id: 'favorite', Icon: HeartIcon, label: 'Add to favorites', action: actions.favorite },
+      { id: 'share', Icon: UserAddIcon, label: 'Share', action: actions.share },
     ],
   ]
   if (isOwner) {
     items.push([
-      { Icon: PencilAltIcon, label: 'Edit', action: actions.edit },
-      { Icon: TrashIcon, label: 'Delete', action: actions.delete, styles: { iconClassNames: '' } },
+      { id: 'edit', Icon: PencilAltIcon, label: 'Edit', action: actions.edit },
+      { id: 'delete', Icon: TrashIcon, label: 'Delete', action: actions.delete, styles: { iconClassNames: '' } },
     ])
   }
   return <Dropdown items={items} />
@@ -57,10 +58,10 @@ export function Dropdown({ items }: { items: ListItems }) {
         leaveTo="transform opacity-0 scale-90"
       >
         <Menu.Items className="absolute right-0 z-10 mt-2 w-56 origin-top-right *:not-first:border-t *:not-first:border-gray-100 rounded-md bg-white shadow-sm ring-1 ring-black/5 focus:outline-hidden dark:*:not-first:border-gray-700 dark:bg-gray-800">
-          {items.map((group, i) => (
-            <div key={i} className="py-1">
-              {group.map((item, i) => (
-                <Menu.Item key={i}>
+          {items.map(group => (
+            <div key={group.map(item => item.id).join()} className="py-1">
+              {group.map(item => (
+                <Menu.Item key={item.id}>
                   {({ active }) => (
                     <button
                       onClick={item.action}

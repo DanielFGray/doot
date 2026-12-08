@@ -69,7 +69,7 @@ export function Post({
                 )}
                 onClick={() => {
                   if (currentUser) setShowCommentForm(s => !s)
-                  else navigate(`/login?redirectTo=/p/${postId}`)
+                  else void navigate(`/login?redirectTo=/p/${postId}`)
                 }}
               >
                 <ReplyIcon className="h-5 w-5" />
@@ -88,12 +88,12 @@ export function Post({
             </Link>
           </span>
           <span>
-            <a
+            <span
               title={createdDate.toLocaleString()}
               className="cursor-help underline hover:no-underline"
             >
               <time dateTime={createdDate.toLocaleString()}>{ago(createdDate)}</time>
-            </a>
+            </span>
           </span>
           <span>
             {'tagged '}
@@ -117,7 +117,7 @@ export function Post({
         title="Delete post?"
         close={() => setShowDeleteModal(false)}
         confirmed={() => {
-          fetcher.submit({ id: postId }, { action: '/api/delete-post', method: 'post' })
+          void fetcher.submit({ id: postId }, { action: '/api/delete-post', method: 'post' })
           setShowDeleteModal(false)
         }}
         danger
@@ -147,7 +147,6 @@ function Tag<E extends React.ElementType>({
   children,
   ...props
 }: { as: E; className?: string } & React.ComponentPropsWithoutRef<E>) {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
   return (
     // @ts-expect-error i cant figure out how to type this
     <As

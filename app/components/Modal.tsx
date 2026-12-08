@@ -41,8 +41,8 @@ export function Modal({
   open: boolean
   title?: string
   children: React.ReactNode
-  confirmed(): void
-  close(): void
+  confirmed: () => void
+  close: () => void
   action: string,
   danger?: boolean
   iconColor?: `text-${Colors}-${500 | 600 | 700 | 800 | 900}`

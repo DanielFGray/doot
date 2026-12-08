@@ -30,11 +30,11 @@ export default function CreatePostPage({ loaderData: { user }, actionData }: Rou
             return
           }
           const tagList = normalizePostTags(tags)
-          const fieldErrors = validatePost({ title, body, tags: tagList })
-          const hasError = Object.values(fieldErrors).some(Boolean)
+          const errors = validatePost({ title, body, tags: tagList })
+          const hasError = Object.values(errors).some(Boolean)
           if (hasError) {
             ev.preventDefault()
-            setFieldErrors(fieldErrors)
+            setFieldErrors(errors)
           }
         }}
       >

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate, useFetcher } from 'react-router'
 import { ReplyIcon } from '@heroicons/react/solid'
 import ago from 's-ago'
@@ -15,23 +15,18 @@ import { ExclamationIcon } from '@heroicons/react/outline'
 import type { SessionUser } from '~/server/sessions.server'
 
 export function Comment({
-  commentId,
-  postId,
-  body,
-  username,
-  score,
-  createdAt,
-  updatedAt,
-  currentUserVoted,
+  comment,
   currentUser,
-  children,
   depth = 0,
   sortedBy,
-}: CommentInfo & {
+}: {
+  comment: CommentInfo
   currentUser: null | SessionUser
   depth?: number
   sortedBy: 'popularity' | 'score' | 'createdAt'
 }) {
+  const { commentId, postId, body, username, score, createdAt, updatedAt, currentUserVoted, children } =
+    comment
   const [showCommentForm, setShowCommentForm] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditForm, setShowEditForm] = useState(false)
@@ -39,16 +34,8 @@ export function Comment({
   const navigate = useNavigate()
   const deleteFetcher = useFetcher()
   const editFetcher = useFetcher()
-  useEffect(() => {
-    if (deleteFetcher.data?.commentId) {
-      setShowCommentForm(false)
-    }
-  }, [deleteFetcher])
-  useEffect(() => {
-    if (editFetcher.data?.commentId) {
-      setShowEditForm(false)
-    }
-  }, [editFetcher])
+  useOnFetcherData(deleteFetcher.data, () => setShowCommentForm(false))
+  useOnFetcherData(editFetcher.data, () => setShowEditForm(false))
   return (
     <div
       className={clsx(
@@ -91,12 +78,12 @@ export function Comment({
             <div className="prose max-w-none wrap-break-word dark:prose-invert">{formatter(body)}</div>
           )}
           <span className="text-sm font-light">
-            <a
+            <span
               title={createdDate.toLocaleString()}
               className="cursor-help underline hover:no-underline"
             >
               <time dateTime={createdDate.toLocaleString()}>{ago(createdDate)}</time>
-            </a>
+            </span>
             {updatedAt.getTime() !== createdAt.getTime() && (
               <span className="text-sm text-gray-500"> (updated {ago(updatedAt)})</span>
             )}
@@ -129,7 +116,7 @@ export function Comment({
             )}
             onClick={() => {
               if (currentUser) setShowCommentForm(s => !s)
-              else navigate(`/login?redirectTo=/p/${postId}`)
+              else void navigate(`/login?redirectTo=/p/${postId}`)
             }}
           >
             <ReplyIcon className="h-5 w-5" />
@@ -145,15 +132,14 @@ export function Comment({
       )}
       <div className="flex flex-col gap-2 pt-1">
         {children
-          .slice(0)
-          .sort(byCommentSort(sortedBy))
-          .map(props => (
+          .toSorted(byCommentSort(sortedBy))
+          .map(child => (
             <Comment
-              key={props.commentId}
+              key={child.commentId}
+              comment={child}
               currentUser={currentUser}
               sortedBy={sortedBy}
               depth={depth + 1}
-              {...props}
             />
           ))}
       </div>
@@ -163,7 +149,7 @@ export function Comment({
         title="Delete comment?"
         close={() => setShowDeleteModal(false)}
         confirmed={() => {
-          deleteFetcher.submit({ id: commentId }, { action: '/api/delete-comment', method: 'post' })
+          void deleteFetcher.submit({ id: commentId }, { action: '/api/delete-comment', method: 'post' })
           setShowDeleteModal(false)
         }}
         danger
@@ -173,4 +159,16 @@ export function Comment({
       </Modal>
     </div>
   )
+}
+
+/**
+ * Runs `onData` once for each new value a fetcher's `data` takes. State is adjusted during render
+ * rather than in an effect, so the closing re-render happens before paint.
+ */
+function useOnFetcherData(data: unknown, onData: () => void) {
+  const [seen, setSeen] = useState(data)
+  if (data && data !== seen) {
+    setSeen(data)
+    onData()
+  }
 }

@@ -210,6 +210,9 @@ layer(TestLayer)('content', it => {
         const after = (yield* posts.withComments(postId, null)).comments.find(
           c => c.commentId === parent,
         )
+        // Removing the last reply leaves the blanked parent in place, now childless.
+        assert.strictEqual(after?.body, '[deleted]')
+        assert.lengthOf(after?.children ?? [], 0)
       }),
     )
   })

@@ -39,13 +39,13 @@ export default function SettingsPage({ loaderData: { user }, actionData }: Route
         className="mx-auto max-w-xl space-y-12 rounded-lg bg-gray-100 py-6 dark:bg-gray-800"
       >
         <AccountSetings user={user} actionData={actionData} />
-        <EmailSettings emails={user.emails} actionData={actionData} />
+        <EmailSettings emails={user.emails} />
         <SecuritySettings actionData={actionData} />
         <div className="px-8 pt-5">
           {actionData?.messages ? (
             <div id="form-messages">
-              {actionData?.messages.map((message, i) => (
-                <p className="text-green-700 dark:text-green-600" role="alert" key={i}>
+              {actionData?.messages.map(message => (
+                <p className="text-green-700 dark:text-green-600" role="alert" key={message}>
                   {message}
                 </p>
               ))}
@@ -142,13 +142,11 @@ function AccountSetings({
 
 function EmailSettings({
   emails,
-  actionData,
 }: {
   emails: ReadonlyArray<{ email: string; isVerified: boolean; isPrimary: boolean }>
-  actionData: SettingsResult | undefined
 }) {
   const [searchParams] = useSearchParams()
-  const action = searchParams.get('action')
+  const emailAction = searchParams.get('action')
   return (
     <fieldset className="space-y-8 *:not-first:border-t *:not-first:border-gray-300 px-8 dark:*:not-first:border-gray-900">
       <legend>
@@ -159,7 +157,7 @@ function EmailSettings({
       {emails.length < 1 ? (
         <div className="pt-8 sm:pt-2">you have no emails</div>
       ) : (
-        emails.map((e, i) => (
+        emails.map(e => (
           <div
             className="sm:grid sm:grid-cols-3 sm:items-start sm:gap-4 sm:border-t sm:border-gray-300 sm:pt-5"
             key={e.email}
@@ -179,7 +177,7 @@ function EmailSettings({
           </div>
         ))
       )}
-      {action === 'show_add_email' ? (
+      {emailAction === 'show_add_email' ? (
         <div className="sm:border-t sm:border-gray-300 sm:pt-5">
           <Input type="text" name="new-email" placeholder="new email" />
         </div>

@@ -43,11 +43,11 @@ export default function EditPostPage({ loaderData: { user, post }, actionData }:
               return
             const tagList = normalizePostTags(tags)
             const fields = { title, body, tags: tagList }
-            const fieldErrors = validatePost(fields)
-            const hasError = Object.values(fieldErrors).some(Boolean)
+            const errors = validatePost(fields)
+            const hasError = Object.values(errors).some(Boolean)
             if (hasError) {
               ev.preventDefault()
-              setFieldErrors(fieldErrors)
+              setFieldErrors(errors)
             }
           }}
         >

@@ -8,9 +8,11 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
   const [values, setValues] = useState<Array<{ tag: string; count: number }>>([])
   useEffect(() => {
     if (query) {
-      fetch(`/api/tags?query=${query}`)
+      void fetch(`/api/tags?query=${query}`)
         .then(res => res.json())
-        .then(res => setValues(res))
+        .then((rows: unknown) => {
+          if (Array.isArray(rows)) setValues(rows.filter(isTagCount))
+        })
     }
   }, [query])
   return (
@@ -29,25 +31,31 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
                   className="flex items-center gap-1 rounded-sm bg-primary-50 px-2 py-0.5 dark:bg-primary-700"
                 >
                   <span>{tag}</span>
-                  <svg
-                    className="h-4 w-4 cursor-pointer hover:text-primary-900"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    xmlns="http://www.w3.org/2000/svg"
+                  <button
+                    type="button"
+                    aria-label={`Remove ${tag}`}
+                    className="flex"
                     onClick={e => {
                       e.stopPropagation()
                       e.preventDefault()
                       setSelection(existing => existing?.filter(p => p !== tag))
                     }}
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
+                    <svg
+                      className="h-4 w-4 hover:text-primary-900"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth="2"
+                        d="M6 18L18 6M6 6l12 12"
+                      />
+                    </svg>
+                  </button>
                 </span>
               ))}
               <Combobox.Input
@@ -123,5 +131,16 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
         </div>
       </div>
     </Combobox>
+  )
+}
+
+function isTagCount(x: unknown): x is { tag: string; count: number } {
+  return (
+    typeof x === 'object' &&
+    x !== null &&
+    'tag' in x &&
+    typeof x.tag === 'string' &&
+    'count' in x &&
+    typeof x.count === 'number'
   )
 }

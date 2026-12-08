@@ -64,18 +64,6 @@ export class Comments extends Context.Service<Comments>()('doot/server/comments'
       `,
     })
 
-    // An id that is not a uuid names no comment.
-    const unknownComment = (cause: unknown, commentId: string) =>
-      hasPgCode(cause, INVALID_TEXT_REPRESENTATION)
-        ? new CommentNotFound({ commentId })
-        : new DatabaseError({ cause })
-
-    const notFound = (commentId: string) =>
-      Option.match({
-        onNone: () => Effect.fail(new CommentNotFound({ commentId })),
-        onSome: ({ commentId }: { readonly commentId: string }) => Effect.succeed(commentId),
-      })
-
     /** Add a comment to a post, or a reply when `parentId` is given. The author votes it up. */
     const create = Effect.fn('Comments.create')(
       (fields: { postId: string; body: string; userId: string; parentId: string | null }) =>
@@ -113,3 +101,15 @@ export class Comments extends Context.Service<Comments>()('doot/server/comments'
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(PgLive))
 }
+
+// An id that is not a uuid names no comment.
+const unknownComment = (cause: unknown, commentId: string) =>
+  hasPgCode(cause, INVALID_TEXT_REPRESENTATION)
+    ? new CommentNotFound({ commentId })
+    : new DatabaseError({ cause })
+
+const notFound = (commentId: string) =>
+  Option.match({
+    onNone: () => Effect.fail(new CommentNotFound({ commentId })),
+    onSome: ({ commentId: found }: { readonly commentId: string }) => Effect.succeed(found),
+  })

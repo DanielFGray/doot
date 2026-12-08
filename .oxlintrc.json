@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "env": {
+    "builtin": true,
+    "node": true,
+    "browser": true
+  },
+  "rules": {
+    // The automatic JSX runtime (tsconfig "jsx": "react-jsx") needs no React in scope.
+    "react/react-in-jsx-scope": "off",
+    // Effect's tagged unions are discriminated on `_tag`.
+    "eslint/no-underscore-dangle": "off",
+    // `import '@total-typescript/ts-reset'` is a side-effect import by design.
+    "import/no-unassigned-import": "off"
+  },
+  "overrides": [
+    {
+      // The seed and migration scripts run statements in order inside one transaction.
+      "files": ["scripts/**"],
+      "rules": { "eslint/no-await-in-loop": "off" }
+    }
+  ],
+  "ignorePatterns": ["build/", ".react-router/", "public/", "migrations/"]
+}

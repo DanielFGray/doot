@@ -78,9 +78,11 @@ export const Input = React.forwardRef(function Input<Ref extends HTMLInputElemen
   )
 })
 
+const noClasses = {}
+
 export const PostInput = ({
   name,
-  classes = {},
+  classes = noClasses,
   ...textareaprops
 }: React.InputHTMLAttributes<HTMLTextAreaElement> & {
   name: string
@@ -194,7 +196,7 @@ export const SelectMenu = React.forwardRef(function SelectMenu<
     name: string
     id?: string
     selected: T
-    setSelected(value: T): void
+    setSelected: (value: T) => void
     items: Array<{ value: T; label: string }>
   } & React.SelectHTMLAttributes<HTMLSelectElement>,
   ref: React.Ref<Ref>,
@@ -210,7 +212,10 @@ export const SelectMenu = React.forwardRef(function SelectMenu<
         className,
       )}
       defaultValue={selected}
-      onChange={e => setSelected(e.target.value as T)}
+      onChange={e => {
+        const item = items.find(i => i.value === e.target.value)
+        if (item) setSelected(item.value)
+      }}
     >
       {items.map(({ label, value }) => (
         <option key={label} value={value}>

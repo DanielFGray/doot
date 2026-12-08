@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option, Schema } from 'effect'
+import { Context, Effect, Layer, Schema } from 'effect'
 import { PgClient } from '@effect/sql-pg'
 import { SqlSchema } from 'effect/sql'
 import { PgLive } from './db.server'

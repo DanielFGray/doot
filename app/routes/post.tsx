@@ -28,10 +28,11 @@ const SortNames = {
   createdAt: 'Newest',
 } as const
 
-const sortItems = Object.entries(SortNames).map(([value, label]) => ({ label, value })) as Array<{
-  label: string
-  value: keyof typeof SortNames
-}>
+const sortItems: Array<{ label: string; value: keyof typeof SortNames }> = [
+  { label: SortNames.popularity, value: 'popularity' },
+  { label: SortNames.score, value: 'score' },
+  { label: SortNames.createdAt, value: 'createdAt' },
+]
 
 export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
   const user = matches[0].loaderData.user
@@ -57,10 +58,9 @@ export default function PostPage({ loaderData: { post }, matches }: Route.Compon
               </div>
               <div className="flex flex-col gap-2">
                 {post.comments
-                  .slice(0)
-                  .sort(byCommentSort(commentSort))
+                  .toSorted(byCommentSort(commentSort))
                   .map(c => (
-                    <Comment key={c.commentId} {...c} currentUser={user} sortedBy={commentSort} />
+                    <Comment key={c.commentId} comment={c} currentUser={user} sortedBy={commentSort} />
                   ))}
               </div>
             </>

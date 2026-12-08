@@ -60,9 +60,9 @@ export class Sessions extends Context.Service<Sessions>()('doot/server/sessions'
     const fromCookieHeader = Effect.fn('Sessions.fromCookieHeader')(function* (
       header: string | null,
     ) {
-      const sessionId = yield* sessionIdFromCookieHeader(header)
-      if (Option.isNone(sessionId)) return Option.none<Session>()
-      const row = yield* findSession(sessionId.value).pipe(
+      const cookieId = yield* sessionIdFromCookieHeader(header)
+      if (Option.isNone(cookieId)) return Option.none<Session>()
+      const row = yield* findSession(cookieId.value).pipe(
         Effect.mapError(cause => new DatabaseError({ cause })),
       )
       return Option.map(row, ({ sessionId, ...user }): Session => ({ sessionId, user }))

@@ -102,12 +102,6 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
         ),
     )
 
-    const notOwned = (postId: string) =>
-      Option.match({
-        onNone: () => Effect.fail(new PostNotFound({ postId })),
-        onSome: ({ postId }: { readonly postId: string }) => Effect.succeed(postId),
-      })
-
     /** Add a post. The author votes it up. Returns its id. */
     const create = Effect.fn('Posts.create')(
       (fields: { title: string; body: string; tags: ReadonlyArray<string>; userId: string }) =>
@@ -163,3 +157,9 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(PgLive))
 }
+
+const notOwned = (postId: string) =>
+  Option.match({
+    onNone: () => Effect.fail(new PostNotFound({ postId })),
+    onSome: ({ postId: found }: { readonly postId: string }) => Effect.succeed(found),
+  })
