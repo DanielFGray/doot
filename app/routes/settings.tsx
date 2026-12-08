@@ -175,7 +175,9 @@ export async function action({ request, context }: Route.ActionArgs) {
         InvalidEmail: () =>
           Effect.succeed(reply({ fieldErrors: { newEmail: INVALID_EMAIL_MESSAGE } }, 400)),
         EmailAlreadyAdded: () =>
-          Effect.succeed(reply({ fieldErrors: { newEmail: 'You already added this email.' } }, 409)),
+          Effect.succeed(
+            reply({ fieldErrors: { newEmail: 'You already added this email.' } }, 409),
+          ),
         UsernameTaken: () =>
           Effect.succeed(reply({ fieldErrors: { username: 'Username is taken.' } }, 409)),
       }),
