@@ -82,10 +82,10 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
       `,
     })
 
-    const topTagsQuery = SqlSchema.findAll({
-      Request: Schema.Void,
+    const searchTagsQuery = SqlSchema.findAll({
+      Request: Schema.String,
       Result: Schema.Struct({ tag: Schema.String, count: Schema.NumberFromString }),
-      execute: () => sql`select tag::text as tag, count::text as count from top_tags`,
+      execute: prefix => sql`select tag, count::text as count from search_tags(${prefix}, 10)`,
     })
 
     const relatedQuery = SqlSchema.findAll({
@@ -164,12 +164,15 @@ export class Posts extends Context.Service<Posts>()('doot/server/posts', {
       ),
     )
 
-    /** Tags by number of posts, most used first. */
-    const topTags = Effect.fn('Posts.topTags')(() =>
-      topTagsQuery().pipe(Effect.mapError(cause => new DatabaseError({ cause }))),
+    /**
+     * Up to 10 tags starting with `prefix` (any case; empty matches all), most used first.
+     * Backed by an index on the known tags, so it stays cheap as posts grow.
+     */
+    const searchTags = Effect.fn('Posts.searchTags')((prefix: string) =>
+      searchTagsQuery(prefix).pipe(Effect.mapError(cause => new DatabaseError({ cause }))),
     )
 
-    return { top, withComments, related, create, update, remove, editable, topTags }
+    return { top, withComments, related, create, update, remove, editable, searchTags }
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make).pipe(Layer.provide(PgLive))

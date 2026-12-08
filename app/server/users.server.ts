@@ -4,11 +4,14 @@ import { SqlSchema } from 'effect/sql'
 import { PgLive } from './db.server'
 import {
   AccountLocked,
+  EmailTaken,
   DatabaseError,
   IncorrectPassword,
   InvalidCredentials,
+  InvalidEmail,
   UsernameTaken,
   hasPgCode,
+  hasPgConstraint,
 } from './errors.server'
 
 const UserId = Schema.Struct({ userId: Schema.NullOr(Schema.String) })
@@ -25,10 +28,22 @@ export const ProfilePatch = Schema.Struct({
   avatarUrl: Schema.optional(Schema.String),
   oldPassword: Schema.optional(Schema.String),
   newPassword: Schema.optional(Schema.String),
+  newEmail: Schema.optional(Schema.String),
 })
 export type ProfilePatch = typeof ProfilePatch.Type
 
 const UNIQUE_VIOLATION = '23505'
+const CHECK_VIOLATION = '23514'
+/** The check on `user_emails.email`: the one definition of a valid email address. */
+const EMAIL_CHECK = 'user_emails_email_check'
+
+const USER_EMAIL_UNIQUE = 'user_emails_email_key'
+
+const isEmailTaken = (cause: unknown) =>
+  hasPgCode(cause, UNIQUE_VIOLATION) && hasPgConstraint(cause, USER_EMAIL_UNIQUE)
+
+const isInvalidEmail = (cause: unknown) =>
+  hasPgCode(cause, CHECK_VIOLATION) && hasPgConstraint(cause, EMAIL_CHECK)
 // The codes `login` and `change_password` raise themselves.
 const LOCKED = 'LOCKD'
 const BAD_PASSWORD = 'CREDS'
@@ -85,7 +100,13 @@ export class Users extends Context.Service<Users>()('doot/server/users', {
     const register = Effect.fn('Users.register')(
       (fields: { username: string; password: string; email: string | null }) =>
         registerQuery(fields).pipe(
-          Effect.mapError(cause => new DatabaseError({ cause })),
+          Effect.mapError(cause =>
+            isInvalidEmail(cause)
+              ? new InvalidEmail({ email: fields.email ?? '' })
+              : isEmailTaken(cause)
+                ? new EmailTaken({ email: fields.email ?? '' })
+                : new DatabaseError({ cause }),
+          ),
           // `register` returns null when the username exists.
           Effect.flatMap(({ userId }) =>
             userId === null
@@ -120,9 +141,13 @@ export class Users extends Context.Service<Users>()('doot/server/users', {
           Effect.mapError(cause =>
             hasPgCode(cause, BAD_PASSWORD)
               ? new IncorrectPassword()
-              : hasPgCode(cause, UNIQUE_VIOLATION)
-                ? new UsernameTaken({ username: patch.username ?? '' })
-                : new DatabaseError({ cause }),
+              : isInvalidEmail(cause)
+                ? new InvalidEmail({ email: patch.newEmail ?? '' })
+                : isEmailTaken(cause)
+                  ? new EmailTaken({ email: patch.newEmail ?? '' })
+                  : hasPgCode(cause, UNIQUE_VIOLATION)
+                    ? new UsernameTaken({ username: patch.username ?? '' })
+                    : new DatabaseError({ cause }),
           ),
           Effect.map(({ messages }) => messages ?? []),
         ),

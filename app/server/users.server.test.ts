@@ -5,8 +5,10 @@ import { Sessions } from './sessions.server'
 import { Users } from './users.server'
 import {
   AccountLocked,
+  EmailTaken,
   IncorrectPassword,
   InvalidCredentials,
+  InvalidEmail,
   UsernameTaken,
 } from './errors.server'
 
@@ -49,6 +51,18 @@ layer(TestLayer)('Users', it => {
         .register({ username: 'auth_bob', password: 'other-pass', email: null })
         .pipe(Effect.flip)
       assert.instanceOf(error, UsernameTaken)
+    }),
+  )
+
+  it.effect('reports an email the database refuses as InvalidEmail and creates no user', () =>
+    Effect.gen(function* () {
+      const users = yield* Users
+      const error = yield* users
+        .register({ username: 'auth_zed', password: 'secret-1', email: 'a@b' })
+        .pipe(Effect.flip)
+      assert.instanceOf(error, InvalidEmail)
+      // The failed register rolled back, so the username is still free.
+      yield* users.register({ username: 'auth_zed', password: 'secret-1', email: null })
     }),
   )
 
@@ -140,6 +154,68 @@ layer(TestLayer)('Users', it => {
       const session = yield* sessions.fromCookieHeader(cookieHeader(setCookie))
       assert.strictEqual(Option.getOrNull(session)?.user.username, 'auth_hal2')
     }),
+  )
+
+  it.effect('adds an email through update_profile, and refuses a bad or repeated one', () =>
+    Effect.gen(function* () {
+      const users = yield* Users
+      const sessions = yield* Sessions
+      const userId = yield* users.register({
+        username: 'auth_ivy',
+        password: 'some-pass',
+        email: null,
+      })
+      const { sessionId } = yield* sessions.create(userId)
+      const add = (newEmail: string) => users.updateProfile(userId, { newEmail }, sessionId)
+
+      assert.deepStrictEqual(yield* add('ivy@example.com'), ['added email'])
+      assert.deepStrictEqual(yield* users.emails(userId), [
+        { email: 'ivy@example.com', isVerified: false, isPrimary: false },
+      ])
+      assert.instanceOf(yield* add('ivy@example.com').pipe(Effect.flip), EmailTaken)
+      assert.instanceOf(yield* add('IVY@example.com').pipe(Effect.flip), EmailTaken)
+      assert.instanceOf(yield* add('a@b').pipe(Effect.flip), InvalidEmail)
+      assert.strictEqual((yield* users.emails(userId)).length, 1)
+    }),
+  )
+
+  it.effect(
+    'keeps an email to one account: register and add refuse it, login finds the owner',
+    () =>
+      Effect.gen(function* () {
+        const users = yield* Users
+        const sessions = yield* Sessions
+        const owner = yield* users.register({
+          username: 'auth_owner',
+          password: 'owner-pass',
+          email: 'shared_addr@example.com',
+        })
+        const taken = yield* users
+          .register({
+            username: 'auth_taker',
+            password: 'taker-pass',
+            email: 'Shared_Addr@example.com',
+          })
+          .pipe(Effect.flip)
+        assert.instanceOf(taken, EmailTaken)
+
+        const other = yield* users.register({
+          username: 'auth_other',
+          password: 'other-pass',
+          email: null,
+        })
+        const { sessionId } = yield* sessions.create(other)
+        const added = yield* users
+          .updateProfile(other, { newEmail: 'shared_addr@example.com' }, sessionId)
+          .pipe(Effect.flip)
+        assert.instanceOf(added, EmailTaken)
+        assert.deepStrictEqual(yield* users.emails(other), [])
+
+        assert.strictEqual(
+          yield* users.login({ username: 'shared_addr@example.com', password: 'owner-pass' }),
+          owner,
+        )
+      }),
   )
 
   it.effect('rejects a password change with the wrong old password', () =>

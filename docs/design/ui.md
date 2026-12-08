@@ -200,10 +200,23 @@ There is one post form, `PostForm`. It is used by `/create-post` (the no-JS page
 ## Tag picker
 
 `TagPicker` shows chosen tags as removable chips (`TagGroup`; Backspace or Delete on a focused
-chip removes it) and a `ComboBox` that adds more. Suggestions come from `/api/tags` (popular
-tags with counts). Enter or comma adds the typed text as a new tag; Enter on a highlighted
+chip removes it) and a `ComboBox` that adds more. Suggestions come from `/api/tags?q=<input>`:
+the most used tags starting with the typed text, with counts (all tags when empty). The picker
+asks after a 200 ms pause in typing. The server side is `search_tags(prefix)`, which reads
+candidates from an index on `known_tags` (a table a trigger keeps in step with `posts.tags`) and
+counts posts through the GIN index on `posts.tags`. Enter or comma adds the typed text as a new tag; Enter on a highlighted
 suggestion adds that one. The chips submit as the comma-separated `tags` field the actions
 read. A server error for `tags` shows on the combo box until the list changes.
+
+## Emails
+
+What counts as a valid email is the `user_emails` check constraint, nothing else. The client
+validator (`EMAIL_PATTERN` in `app/utils/validators.ts`) repeats its pattern only as a quick hint.
+When the database refuses an address, `Users` reports `InvalidEmail`, and the register and
+settings actions show it as an `email` or `newEmail` field error with status 400. Settings adds an
+address through `update_profile`'s `newEmail` key. An address belongs to one account (a unique
+index on `user_emails.email`, case-insensitive), so `login` by email finds one user; registering or
+adding a taken address is a 409 field error, "That email is in use". Emails are never verified yet.
 
 ## Comment threads
 

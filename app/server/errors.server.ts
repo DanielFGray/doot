@@ -34,9 +34,21 @@ export class IncorrectPassword extends Schema.TaggedError<IncorrectPassword>()(
   {},
 ) {}
 
+/** The address was refused by the `user_emails` check constraint, the rule for what an email is. */
+export class InvalidEmail extends Schema.TaggedError<InvalidEmail>()('InvalidEmail', {
+  email: Schema.String,
+}) {}
+
+/** Another account (or this one) already holds this email address. */
+export class EmailTaken extends Schema.TaggedError<EmailTaken>()('EmailTaken', {
+  email: Schema.String,
+}) {}
+
 // The driver nests the Postgres error (with its SQLSTATE `code`) inside the SqlError.
 const PgFailure = Schema.Struct({
-  reason: Schema.Struct({ cause: Schema.Struct({ code: Schema.String }) }),
+  reason: Schema.Struct({
+    cause: Schema.Struct({ code: Schema.String, constraint: Schema.optionalKey(Schema.String) }),
+  }),
 })
 const decodePgFailure = Schema.decodeUnknownOption(PgFailure)
 
@@ -47,4 +59,9 @@ const decodePgFailure = Schema.decodeUnknownOption(PgFailure)
  */
 export function hasPgCode(failure: unknown, code: string) {
   return Option.exists(decodePgFailure(failure), f => f.reason.cause.code === code)
+}
+
+/** Whether a failed query violated the named constraint (a check or unique violation). */
+export function hasPgConstraint(failure: unknown, constraint: string) {
+  return Option.exists(decodePgFailure(failure), f => f.reason.cause.constraint === constraint)
 }

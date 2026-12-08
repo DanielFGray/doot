@@ -39,12 +39,12 @@ begin
     end if;
   end if;
 
-  if patch ->> 'new_email' is not null then
+  if patch ->> 'newEmail' is not null then
     insert into user_emails
-      (update_profile.user_id, email)
+      (user_id, email)
     values
-      ($1, $3)
-    returning v_messages || '{added_email}' into v_messages;
+      (update_profile.user_id, patch ->> 'newEmail');
+    v_messages := v_messages || '{added email}';
   end if;
 
   return v_messages;

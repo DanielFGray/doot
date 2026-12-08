@@ -15,9 +15,20 @@ function validateUserPassword(password: string): string | undefined {
   return undefined
 }
 
-function validateUserEmail(email: string): string | undefined {
-  if (email.length > 1 && !email.includes('@')) {
-    return 'Please enter a valid email address'
+/**
+ * The same pattern as the `user_emails` check constraint, which is the rule that decides.
+ * This copy only gives a quick hint; it must never accept what the constraint refuses.
+ * The action maps the constraint's own violation to the same field error.
+ */
+export const EMAIL_PATTERN = /[^@]+@[^@]+\.[^@]+/
+
+export const EMAIL_TAKEN_MESSAGE = 'That email is in use'
+
+export const INVALID_EMAIL_MESSAGE = 'Please enter a valid email address'
+
+export function validateEmail(email: string): string | undefined {
+  if (email !== '' && !EMAIL_PATTERN.test(email)) {
+    return INVALID_EMAIL_MESSAGE
   }
   return undefined
 }
@@ -26,7 +37,7 @@ export function validateUser(fields: { username: string; email: string; password
   return {
     username: validateUserUsername(fields.username),
     password: validateUserPassword(fields.password),
-    email: validateUserEmail(fields.email),
+    email: validateEmail(fields.email),
   }
 }
 
