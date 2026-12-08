@@ -5,6 +5,7 @@ import { Sessions } from './sessions.server'
 import { Users } from './users.server'
 import {
   AccountLocked,
+  EmailAlreadyAdded,
   IncorrectPassword,
   InvalidCredentials,
   InvalidEmail,
@@ -152,6 +153,28 @@ layer(TestLayer)('Users', it => {
       assert.deepStrictEqual(messages, ['updated username'])
       const session = yield* sessions.fromCookieHeader(cookieHeader(setCookie))
       assert.strictEqual(Option.getOrNull(session)?.user.username, 'auth_hal2')
+    }),
+  )
+
+  it.effect('adds an email through update_profile, and refuses a bad or repeated one', () =>
+    Effect.gen(function* () {
+      const users = yield* Users
+      const sessions = yield* Sessions
+      const userId = yield* users.register({
+        username: 'auth_ivy',
+        password: 'some-pass',
+        email: null,
+      })
+      const { sessionId } = yield* sessions.create(userId)
+      const add = (newEmail: string) => users.updateProfile(userId, { newEmail }, sessionId)
+
+      assert.deepStrictEqual(yield* add('ivy@example.com'), ['added email'])
+      assert.deepStrictEqual(yield* users.emails(userId), [
+        { email: 'ivy@example.com', isVerified: false, isPrimary: false },
+      ])
+      assert.instanceOf(yield* add('ivy@example.com').pipe(Effect.flip), EmailAlreadyAdded)
+      assert.instanceOf(yield* add('a@b').pipe(Effect.flip), InvalidEmail)
+      assert.strictEqual((yield* users.emails(userId)).length, 1)
     }),
   )
 

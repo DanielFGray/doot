@@ -39,6 +39,12 @@ export class InvalidEmail extends Schema.TaggedError<InvalidEmail>()('InvalidEma
   email: Schema.String,
 }) {}
 
+/** The user already has this email address on file. */
+export class EmailAlreadyAdded extends Schema.TaggedError<EmailAlreadyAdded>()(
+  'EmailAlreadyAdded',
+  { email: Schema.String },
+) {}
+
 // The driver nests the Postgres error (with its SQLSTATE `code`) inside the SqlError.
 const PgFailure = Schema.Struct({
   reason: Schema.Struct({

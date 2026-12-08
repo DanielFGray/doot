@@ -24,7 +24,7 @@ export const EMAIL_PATTERN = /[^@]+@[^@]+\.[^@]+/
 
 export const INVALID_EMAIL_MESSAGE = 'Please enter a valid email address'
 
-function validateUserEmail(email: string): string | undefined {
+export function validateEmail(email: string): string | undefined {
   if (email !== '' && !EMAIL_PATTERN.test(email)) {
     return INVALID_EMAIL_MESSAGE
   }
@@ -35,7 +35,7 @@ export function validateUser(fields: { username: string; email: string; password
   return {
     username: validateUserUsername(fields.username),
     password: validateUserPassword(fields.password),
-    email: validateUserEmail(fields.email),
+    email: validateEmail(fields.email),
   }
 }
 

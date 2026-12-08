@@ -7,11 +7,12 @@ import { readForm } from '~/server/forms.server'
 import { requireSession, run } from '~/server/runtime.server'
 import { Users, type ProfilePatch } from '~/server/users.server'
 import { fieldErrorsOf } from '~/utils/formErrors'
+import { INVALID_EMAIL_MESSAGE, validateEmail } from '~/utils/validators'
 import type { Route } from './+types/settings'
 
 type Fields = Partial<
   Record<
-    'username' | 'avatar' | 'email' | 'oldPassword' | 'newPassword' | 'confirmPassword',
+    'username' | 'avatar' | 'newEmail' | 'oldPassword' | 'newPassword' | 'confirmPassword',
     string
   >
 >
@@ -109,7 +110,7 @@ function EmailSettings({
         </ul>
       )}
       {searchParams.get('action') === 'show_add_email' ? (
-        <Field label="New email" name="new-email" />
+        <Field label="New email" name="newEmail" autoComplete="email" />
       ) : (
         <Button type="submit" name="type" value="add_new_email" className={`${quiet()} self-start`}>
           Add an email
@@ -124,6 +125,7 @@ const SettingsForm = Schema.Struct({
   type: Schema.optionalKey(Schema.String),
   username: Schema.optionalKey(Schema.String),
   avatar: Schema.optionalKey(Schema.String),
+  newEmail: Schema.optionalKey(Schema.String),
   oldPassword: Schema.optionalKey(Schema.String),
   newPassword: Schema.optionalKey(Schema.String),
   confirmPassword: Schema.optionalKey(Schema.String),
@@ -142,6 +144,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   const avatarUrl = fields.avatar || undefined
   const oldPassword = fields.oldPassword || undefined
   const newPassword = fields.newPassword || undefined
+  const newEmail = fields.newEmail || undefined
+  const emailHint = newEmail !== undefined ? validateEmail(newEmail) : undefined
+  if (emailHint) return reply({ fieldErrors: { newEmail: emailHint } }, 400)
   if (newPassword) {
     if (!oldPassword) {
       return reply({ fieldErrors: { oldPassword: 'Please enter your old password.' } }, 400)
@@ -156,6 +161,7 @@ export async function action({ request, context }: Route.ActionArgs) {
     avatarUrl: avatarUrl !== user.avatarUrl ? avatarUrl : undefined,
     oldPassword: newPassword ? oldPassword : undefined,
     newPassword,
+    newEmail,
   }
   if (!Object.values(patch).some(Boolean)) return reply({ formErrors: ['Nothing to update.'] })
 
@@ -166,6 +172,10 @@ export async function action({ request, context }: Route.ActionArgs) {
       Effect.catchTags({
         IncorrectPassword: () =>
           Effect.succeed(reply({ fieldErrors: { oldPassword: 'Incorrect password.' } }, 400)),
+        InvalidEmail: () =>
+          Effect.succeed(reply({ fieldErrors: { newEmail: INVALID_EMAIL_MESSAGE } }, 400)),
+        EmailAlreadyAdded: () =>
+          Effect.succeed(reply({ fieldErrors: { newEmail: 'You already added this email.' } }, 409)),
         UsernameTaken: () =>
           Effect.succeed(reply({ fieldErrors: { username: 'Username is taken.' } }, 409)),
       }),

@@ -4,6 +4,7 @@ import { SqlSchema } from 'effect/sql'
 import { PgLive } from './db.server'
 import {
   AccountLocked,
+  EmailAlreadyAdded,
   DatabaseError,
   IncorrectPassword,
   InvalidCredentials,
@@ -27,6 +28,7 @@ export const ProfilePatch = Schema.Struct({
   avatarUrl: Schema.optional(Schema.String),
   oldPassword: Schema.optional(Schema.String),
   newPassword: Schema.optional(Schema.String),
+  newEmail: Schema.optional(Schema.String),
 })
 export type ProfilePatch = typeof ProfilePatch.Type
 
@@ -34,6 +36,8 @@ const UNIQUE_VIOLATION = '23505'
 const CHECK_VIOLATION = '23514'
 /** The check on `user_emails.email`: the one definition of a valid email address. */
 const EMAIL_CHECK = 'user_emails_email_check'
+
+const USER_EMAIL_UNIQUE = 'user_emails_user_id_email_key'
 
 const isInvalidEmail = (cause: unknown) =>
   hasPgCode(cause, CHECK_VIOLATION) && hasPgConstraint(cause, EMAIL_CHECK)
@@ -132,9 +136,13 @@ export class Users extends Context.Service<Users>()('doot/server/users', {
           Effect.mapError(cause =>
             hasPgCode(cause, BAD_PASSWORD)
               ? new IncorrectPassword()
-              : hasPgCode(cause, UNIQUE_VIOLATION)
-                ? new UsernameTaken({ username: patch.username ?? '' })
-                : new DatabaseError({ cause }),
+              : isInvalidEmail(cause)
+                ? new InvalidEmail({ email: patch.newEmail ?? '' })
+                : hasPgCode(cause, UNIQUE_VIOLATION) && hasPgConstraint(cause, USER_EMAIL_UNIQUE)
+                  ? new EmailAlreadyAdded({ email: patch.newEmail ?? '' })
+                  : hasPgCode(cause, UNIQUE_VIOLATION)
+                    ? new UsernameTaken({ username: patch.username ?? '' })
+                    : new DatabaseError({ cause }),
           ),
           Effect.map(({ messages }) => messages ?? []),
         ),
