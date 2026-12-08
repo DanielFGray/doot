@@ -33,21 +33,21 @@ export function Post({
   const createdDate = new Date(createdAt)
   return (
     <>
-      <div className="mb-4 rounded-lg bg-gray-100 shadow dark:bg-gray-800">
-        <div className="flex flex-row text-clip rounded-lg bg-gray-50 p-4 shadow-sm dark:bg-gray-700 dark:text-gray-50">
+      <div className="mb-4 rounded-lg bg-gray-100 shadow-sm dark:bg-gray-800">
+        <div className="flex flex-row text-clip rounded-lg bg-gray-50 p-4 shadow-xs dark:bg-gray-700 dark:text-gray-50">
           <VoteControls type="post" voted={currentUserVoted} id={postId} score={score} />
           <div className="ml-2 flex w-full flex-col justify-center">
             <div className="flex flex-row">
               <Link
                 to={`/p/${postId}`}
-                className="w-full break-words text-xl font-medium text-gray-800 dark:text-gray-50"
+                className="w-full wrap-break-word text-xl font-medium text-gray-800 dark:text-gray-50"
               >
                 {title}
               </Link>
             </div>
 
             {body && (
-              <div className="prose max-w-none break-words dark:prose-invert">
+              <div className="prose max-w-none wrap-break-word dark:prose-invert">
                 {formatter(body)}
               </div>
             )}
@@ -65,7 +65,7 @@ export function Post({
                 className={clsx(
                   'rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-300',
                   showCommentForm &&
-                    'bg-gray-200 text-gray-700 outline outline-8 outline-gray-200 dark:bg-gray-600 dark:text-gray-400 dark:outline-gray-600',
+                    'bg-gray-200 text-gray-700 outline-solid outline-8 outline-gray-200 dark:bg-gray-600 dark:text-gray-400 dark:outline-gray-600',
                 )}
                 onClick={() => {
                   if (currentUser) setShowCommentForm(s => !s)

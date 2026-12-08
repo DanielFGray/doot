@@ -52,7 +52,7 @@ export function Comment({
   return (
     <div
       className={clsx(
-        'rounded-lg py-1 pl-1 shadow-sm',
+        'rounded-lg py-1 pl-1 shadow-xs',
         depth % 2 ? 'bg-gray-50 dark:bg-gray-700' : 'bg-gray-100 dark:bg-gray-800',
       )}
     >
@@ -88,7 +88,7 @@ export function Comment({
               <input type="hidden" name="id" value={commentId} />
             </editFetcher.Form>
           ) : (
-            <div className="prose max-w-none break-words dark:prose-invert">{formatter(body)}</div>
+            <div className="prose max-w-none wrap-break-word dark:prose-invert">{formatter(body)}</div>
           )}
           <span className="text-sm font-light">
             <a
@@ -125,7 +125,7 @@ export function Comment({
             className={clsx(
               'rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-300',
               showCommentForm &&
-                'bg-gray-200 text-gray-700 outline outline-8 outline-gray-200 dark:bg-gray-600 dark:text-gray-400 dark:outline-gray-600',
+                'bg-gray-200 text-gray-700 outline-solid outline-8 outline-gray-200 dark:bg-gray-600 dark:text-gray-400 dark:outline-gray-600',
             )}
             onClick={() => {
               if (currentUser) setShowCommentForm(s => !s)

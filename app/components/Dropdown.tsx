@@ -43,7 +43,7 @@ export function ContentDropdown({
 export function Dropdown({ items }: { items: ListItems }) {
   return (
     <Menu as="span" className="relative inline-block text-left">
-      <Menu.Button className="flex items-center rounded text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+      <Menu.Button className="flex items-center rounded-sm text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
         <span className="sr-only">Open options</span>
         <DotsVerticalIcon className="h-5 w-5" aria-hidden="true" />
       </Menu.Button>
@@ -56,7 +56,7 @@ export function Dropdown({ items }: { items: ListItems }) {
         leaveFrom="transform opacity-100 scale-100"
         leaveTo="transform opacity-0 scale-90"
       >
-        <Menu.Items className="absolute right-0 z-10 mt-2 w-56 origin-top-right divide-y divide-gray-100 rounded-md bg-white shadow ring-1 ring-black ring-opacity-5 focus:outline-none dark:divide-gray-700 dark:bg-gray-800">
+        <Menu.Items className="absolute right-0 z-10 mt-2 w-56 origin-top-right *:not-first:border-t *:not-first:border-gray-100 rounded-md bg-white shadow-sm ring-1 ring-black/5 focus:outline-hidden dark:*:not-first:border-gray-700 dark:bg-gray-800">
           {items.map((group, i) => (
             <div key={i} className="py-1">
               {group.map((item, i) => (

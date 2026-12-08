@@ -20,13 +20,13 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
       </Combobox.Label>
 
       <div className="relative">
-        <span className="inline-block w-full rounded-md shadow-sm">
-          <div className="relative w-full cursor-default rounded-md border border-gray-300 bg-white py-2 pl-2 pr-10 text-left focus-within:border-primary-700 focus-within:outline-none focus-within:ring-1 focus-within:ring-primary-700 dark:border-gray-700 dark:bg-gray-800 sm:text-sm sm:leading-5">
+        <span className="inline-block w-full rounded-md shadow-xs">
+          <div className="relative w-full cursor-default rounded-md border border-gray-300 bg-white py-2 pl-2 pr-10 text-left focus-within:border-primary-700 focus-within:outline-hidden focus-within:ring-1 focus-within:ring-primary-700 dark:border-gray-700 dark:bg-gray-800 sm:text-sm sm:leading-5">
             <span className="block flex flex-wrap gap-2">
               {selection?.map(tag => (
                 <span
                   key={tag}
-                  className="flex items-center gap-1 rounded bg-primary-50 px-2 py-0.5 dark:bg-primary-700"
+                  className="flex items-center gap-1 rounded-sm bg-primary-50 px-2 py-0.5 dark:bg-primary-700"
                 >
                   <span>{tag}</span>
                   <svg
@@ -74,8 +74,8 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
           </div>
         </span>
 
-        <div className="mt-1 w-full rounded-md bg-white shadow dark:bg-gray-800">
-          <Combobox.Options className="shadow-xs max-h-60 overflow-auto rounded-md py-1 text-base leading-6 focus:outline-none sm:text-sm sm:leading-5">
+        <div className="mt-1 w-full rounded-md bg-white shadow-sm dark:bg-gray-800">
+          <Combobox.Options className="max-h-60 overflow-auto rounded-md py-1 text-base leading-6 focus:outline-hidden sm:text-sm sm:leading-5">
             {values
               .filter(({ tag }) => tag?.includes(query))
               .map(({ tag, count }) => (
@@ -84,7 +84,7 @@ export function TagPicker({ defaultValue }: { defaultValue?: string }) {
                   value={tag}
                   className={({ active }) =>
                     clsx(
-                      'relative cursor-default select-none py-2 pl-3 pr-9 focus:outline-none',
+                      'relative cursor-default select-none py-2 pl-3 pr-9 focus:outline-hidden',
                       active ? 'bg-primary-600 text-white' : 'text-gray-900 dark:text-gray-300',
                     )
                   }

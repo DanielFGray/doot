@@ -36,7 +36,7 @@ export default function EditPostPage({ loaderData: { user, post }, actionData }:
         <Form
           method="post"
           action={`/edit-post?id=${post.postId}`}
-          className="mx-auto flex h-full max-w-7xl flex-col divide-y divide-gray-200 divide-gray-200 px-4 dark:divide-gray-700 sm:px-6"
+          className="mx-auto flex h-full max-w-7xl flex-col *:not-first:border-t *:not-first:border-gray-200 px-4 dark:*:not-first:border-gray-700 sm:px-6"
           onSubmit={ev => {
             const { title, body, tags } = Object.fromEntries(new FormData(ev.currentTarget))
             if (typeof title !== 'string' || typeof body !== 'string' || typeof tags !== 'string')

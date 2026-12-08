@@ -28,7 +28,7 @@ export default function Register({ actionData }: Route.ComponentProps) {
     <Layout user={null}>
       <Form
         method="post"
-        className="mx-auto max-w-xl space-y-8 divide-y divide-gray-200 rounded-lg bg-gray-100 p-8 dark:divide-gray-900 dark:bg-gray-800"
+        className="mx-auto max-w-xl space-y-8 *:not-first:border-t *:not-first:border-gray-200 rounded-lg bg-gray-100 p-8 dark:*:not-first:border-gray-900 dark:bg-gray-800"
         aria-describedby={actionData?.formError ? 'form-error-message' : undefined}
       >
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">Register</h3>
@@ -40,7 +40,7 @@ export default function Register({ actionData }: Route.ComponentProps) {
             Username
           </label>
           <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1 rounded-md shadow-sm">
+            <div className="relative mt-1 rounded-md shadow-xs">
               <Input
                 type="text"
                 id="username-input"
@@ -65,7 +65,7 @@ export default function Register({ actionData }: Route.ComponentProps) {
             Email (optional)
           </label>
           <div className="mt-1 sm:col-span-2 sm:mt-0">
-            <div className="relative mt-1 rounded-md shadow-sm">
+            <div className="relative mt-1 rounded-md shadow-xs">
               <Input
                 type="text"
                 id="email-input"

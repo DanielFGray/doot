@@ -14,7 +14,7 @@ export default function Login({ actionData }: Route.ComponentProps) {
     <Layout user={null}>
       <Form
         method="post"
-        className="mx-auto max-w-xl space-y-8 divide-y divide-gray-200 rounded-lg bg-gray-100 p-8 dark:divide-gray-900 dark:bg-gray-800"
+        className="mx-auto max-w-xl space-y-8 *:not-first:border-t *:not-first:border-gray-200 rounded-lg bg-gray-100 p-8 dark:*:not-first:border-gray-900 dark:bg-gray-800"
         aria-describedby={actionData?.formError ? 'form-error-message' : undefined}
       >
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">Log in</h3>

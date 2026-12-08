@@ -25,14 +25,14 @@ export function Header({ user }: { user: { username: string } | null }) {
     <div className="min-h-full">
       <Disclosure
         as="nav"
-        className="bg-white shadow-sm bgp-topography-[gray.200] dark:bg-gray-800 dark:bgp-topography-[gray.600,.3]"
+        className="bg-white shadow-xs bgp-topography-gray-200 dark:bg-gray-800 dark:bgp-topography-gray-600/30"
       >
         {({ open }) => (
           <>
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex h-16 justify-between">
                 <div className="flex">
-                  <div className="flex flex-shrink-0 items-center">
+                  <div className="flex shrink-0 items-center">
                     <Link to="/">
                       <h1 className="text-3xl font-bold text-primary-600">doot</h1>
                     </Link>
@@ -45,8 +45,8 @@ export function Header({ user }: { user: { username: string } | null }) {
                         className={({ isActive }) =>
                           clsx(
                             isActive
-                              ? 'pointer-events-none border-primary-500 bg-white bg-opacity-50 text-gray-900 dark:bg-gray-800 dark:bg-opacity-[66%] dark:text-gray-300'
-                              : 'border-transparent text-gray-500 hover:border-gray-300 hover:bg-gray-200 hover:bg-opacity-30 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-700 dark:hover:bg-gray-700 dark:hover:bg-opacity-50 hover:dark:text-gray-200',
+                              ? 'pointer-events-none border-primary-500 bg-white/50 text-gray-900 dark:bg-gray-800/66 dark:text-gray-300'
+                              : 'border-transparent text-gray-500 hover:border-gray-300 hover:bg-gray-200/30 hover:text-gray-700 dark:text-gray-400 dark:hover:border-gray-700 dark:hover:bg-gray-700/50 dark:hover:text-gray-200',
                             'inline-flex items-center border-b-2 px-1 pt-1 text-sm font-medium',
                           )
                         }
@@ -69,7 +69,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                         id="search"
                         key={location.key}
                         name="q"
-                        className="block w-full rounded-md border border-primary-300 bg-white bg-opacity-[33%] py-2 pl-10 pr-3 leading-5 placeholder-gray-500 focus:border-primary-500 focus:placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800 dark:bg-opacity-75 dark:text-gray-50 sm:text-sm"
+                        className="block w-full rounded-md border border-primary-300 bg-white/33 py-2 pl-10 pr-3 leading-5 placeholder:text-gray-500 focus:border-primary-500 focus:placeholder:text-gray-400 focus:outline-hidden focus:ring-1 focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-800/75 dark:text-gray-50 sm:text-sm"
                         placeholder="Search"
                         defaultValue={searchQuery}
                         type="search"
@@ -82,7 +82,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                     <>
                       <Link
                         to="/create-post"
-                        className="rounded-full bg-white p-1 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300"
+                        className="rounded-full bg-white p-1 text-gray-400 hover:text-gray-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300"
                       >
                         <span className="sr-only">Create post</span>
                         <PlusIcon className="h-6 w-6" aria-hidden="true" />
@@ -91,7 +91,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                       {/* Profile dropdown */}
                       <Menu as="div" className="relative ml-3">
                         <div>
-                          <Menu.Button className="flex rounded-full bg-white p-1 text-sm text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300">
+                          <Menu.Button className="flex rounded-full bg-white p-1 text-sm text-gray-400 hover:text-gray-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:bg-gray-800 dark:hover:text-gray-300">
                             <span className="sr-only">Open user menu</span>
                             <UserIcon className="h-6 w-6" />
                           </Menu.Button>
@@ -105,7 +105,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                           leaveFrom="transform opacity-100 scale-100"
                           leaveTo="transform opacity-0 scale-90"
                         >
-                          <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-800">
+                          <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-sm ring-1 ring-black/5 focus:outline-hidden dark:bg-gray-800">
                             {userNavigation.map(({ name, as: As, ...props }) => (
                               <Menu.Item key={name}>
                                 {({ active }) => (
@@ -130,13 +130,13 @@ export function Header({ user }: { user: { username: string } | null }) {
                       <div className="flex flex-row gap-2">
                         <Link
                           to="/login"
-                          className="inline-flex items-center rounded-md border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                          className="inline-flex items-center rounded-md border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-primary-700 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                         >
                           Log in
                         </Link>
                         <Link
                           to="/register"
-                          className="inline-flex items-center rounded-md border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                          className="inline-flex items-center rounded-md border border-transparent bg-primary-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-primary-700 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                         >
                           Register
                         </Link>
@@ -146,7 +146,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                 </div>
                 <div className="-mr-2 flex items-center sm:hidden">
                   {/* Mobile menu button */}
-                  <Disclosure.Button className="inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:hover:bg-gray-900 dark:hover:text-gray-200">
+                  <Disclosure.Button className="inline-flex items-center justify-center rounded-md p-2 text-gray-400 hover:bg-gray-100 hover:text-primary-500 focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:hover:bg-gray-900 dark:hover:text-gray-200">
                     <span className="sr-only">Open main menu</span>
                     {open ? (
                       <XIcon className="block h-6 w-6" aria-hidden="true" />
@@ -169,7 +169,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                       clsx(
                         isActive
                           ? 'border-primary-500 bg-primary-50 text-primary-700'
-                          : 'border-transparent bg-opacity-25 text-gray-800 hover:border-gray-300 hover:text-gray-800 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-300',
+                          : 'border-transparent text-gray-800 hover:border-gray-300 hover:text-gray-800 dark:text-gray-300 dark:hover:border-gray-700 dark:hover:text-gray-300',
                         'block border-l-4 py-2 pl-3 pr-4 text-base font-medium',
                       )
                     }
@@ -182,7 +182,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                 {user ? (
                   <>
                     <div className="flex items-center px-4">
-                      <div className="flex-shrink-0">
+                      <div className="shrink-0">
                         <UserIcon className="h-10 w-10 text-gray-500" aria-hidden="true" />
                       </div>
                       <div className="ml-3">
@@ -198,7 +198,7 @@ export function Header({ user }: { user: { username: string } | null }) {
                       {userNavigation.map(({ name, ...props }) => (
                         <Disclosure.Button
                           key={name}
-                          className="block w-full px-4 py-2 text-left text-base font-medium text-gray-700 hover:bg-white hover:bg-opacity-50 hover:text-gray-500
+                          className="block w-full px-4 py-2 text-left text-base font-medium text-gray-700 hover:bg-white/50 hover:text-gray-500
                            dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-50"
                           {...props}
                         >

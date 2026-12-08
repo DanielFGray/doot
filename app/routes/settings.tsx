@@ -82,7 +82,7 @@ function AccountSetings({
   actionData: SettingsResult | undefined
 }) {
   return (
-    <fieldset className="space-y-8 divide-y divide-gray-300 px-8 dark:divide-gray-900">
+    <fieldset className="space-y-8 *:not-first:border-t *:not-first:border-gray-300 px-8 dark:*:not-first:border-gray-900">
       <legend>
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">
           Profile Settings
@@ -150,7 +150,7 @@ function EmailSettings({
   const [searchParams] = useSearchParams()
   const action = searchParams.get('action')
   return (
-    <fieldset className="space-y-8 divide-y divide-gray-300 px-8 dark:divide-gray-900">
+    <fieldset className="space-y-8 *:not-first:border-t *:not-first:border-gray-300 px-8 dark:*:not-first:border-gray-900">
       <legend>
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">
           Account Settings
@@ -202,7 +202,7 @@ function EmailSettings({
 
 function SecuritySettings({ actionData }: { actionData: SettingsResult | undefined }) {
   return (
-    <fieldset className="space-y-8 divide-y divide-gray-300 px-8 dark:divide-gray-900">
+    <fieldset className="space-y-8 *:not-first:border-t *:not-first:border-gray-300 px-8 dark:*:not-first:border-gray-900">
       <legend>
         <h3 className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-50">
           Security Settings

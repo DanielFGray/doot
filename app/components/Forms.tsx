@@ -5,7 +5,7 @@ import { clsx } from '~/utils/classNames'
 import { formatter } from '~/utils/postFormatter'
 
 const buttonStyles = {
-  xs: 'rounded px-1 text-xs',
+  xs: 'rounded-sm px-1 text-xs',
   sm: 'rounded-md px-2 py-1 text-sm',
   md: 'rounded-md px-4 py-2',
   lg: 'rounded-lg px-6 py-3 text-lg',
@@ -28,10 +28,10 @@ export const Button = React.forwardRef(function Button<Ref extends HTMLButtonEle
       {...props}
       ref={ref}
       className={clsx(
-        'inline-flex items-center border border-transparent font-medium shadow focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2',
+        'inline-flex items-center border border-transparent font-medium shadow-sm focus:outline-hidden focus:ring-2 focus:ring-primary-500 focus:ring-offset-2',
         primary
           ? 'bg-primary-600 text-white hover:bg-primary-700 dark:bg-primary-600 dark:hover:bg-primary-500'
-          : 'bg-white bg-opacity-25 text-primary-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-white hover:dark:bg-gray-600',
+          : 'bg-white/25 text-primary-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600',
         buttonStyles[size],
         className,
       )}
@@ -61,9 +61,9 @@ export const Input = React.forwardRef(function Input<Ref extends HTMLInputElemen
         ref={ref}
         className={clsx(
           hasError
-            ? 'border-red-300 text-red-900 placeholder-red-300 focus:border-red-500 focus:ring-red-500'
+            ? 'border-red-300 text-red-900 placeholder:text-red-300 focus:border-red-500 focus:ring-red-500'
             : 'focus:border-primary-500 focus:ring-primary-500',
-          'block w-full rounded-md border-gray-300 bg-white pr-10 text-black shadow focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-50 sm:text-sm',
+          'block w-full rounded-md border-gray-300 bg-white pr-10 text-black shadow-sm focus:outline-hidden dark:border-gray-600 dark:bg-gray-700 dark:text-gray-50 sm:text-sm',
           className,
         )}
         aria-invalid={hasError}
@@ -157,7 +157,7 @@ export const PostInput = ({
                   {...textareaprops}
                   name={name}
                   className={clsx(
-                    'block w-full max-w-none rounded-md border-gray-300 bg-white leading-7 shadow focus:border-primary-500 focus:outline-none focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700',
+                    'block w-full max-w-none rounded-md border-gray-300 bg-white leading-7 shadow-sm focus:border-primary-500 focus:outline-hidden focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-700',
                     classes.textarea,
                   )}
                   value={textinput}
@@ -165,7 +165,7 @@ export const PostInput = ({
                 />
               </Tab.Panel>
               <Tab.Panel className="-m-0.5 p-0.5">
-                <div className="prose mx-px mt-px max-w-none rounded border-gray-100 px-3 pt-2 pb-12 shadow outline outline-2 outline-primary-500 dark:prose-invert">
+                <div className="prose mx-px mt-px max-w-none rounded-sm border-gray-100 px-3 pt-2 pb-12 shadow-sm outline-solid outline-2 outline-primary-500 dark:prose-invert">
                   {formatter(textinput)}
                   <input type="hidden" name={name} value={textinput} />
                 </div>
@@ -206,7 +206,7 @@ export const SelectMenu = React.forwardRef(function SelectMenu<
       ref={ref}
       {...props}
       className={clsx(
-        'mt-1 block w-full rounded-md border-gray-300 bg-gray-50 py-2 pl-3 pr-10 text-sm text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50',
+        'mt-1 block w-full rounded-md border-gray-300 bg-gray-50 py-2 pl-3 pr-10 text-sm text-gray-900 focus:border-primary-500 focus:outline-hidden focus:ring-primary-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-50',
         className,
       )}
       defaultValue={selected}
