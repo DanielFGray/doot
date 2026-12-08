@@ -34,9 +34,10 @@
     "react": "^19.2.7",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.2.7",
+    "react-markdown": "^10.1.0",
     "react-router": "8",
+    "remark-gfm": "^4.0.1",
     "s-ago": "^2.2.0",
-    "simple-markdown": "^0.7.3",
     "tailwind-variants": "^4.1.0"
   },
   "devDependencies": {
