@@ -1,13 +1,13 @@
 import { Effect } from 'effect'
 import { useState } from 'react'
 import { Link, data, useLocation, type ShouldRevalidateFunction } from 'react-router'
-import { Comment } from '~/components/CommentCard'
 import { PostArticle } from '~/components/shell/PostArticle'
 import { Posts } from '~/server/posts.server'
 import { getUser, run } from '~/server/runtime.server'
-import { byCommentSort } from '~/utils'
+import type { CommentSort } from '~/utils/comments'
 import { isSearchOnlyChange } from '~/utils/posts'
-import { SelectMenu } from '~/components/Forms'
+import { Tab, TabList, Tabs } from 'react-aria-components'
+import { Thread } from '~/components/thread/Thread'
 import type { Route } from './+types/post'
 
 export async function loader({ context, params }: Route.LoaderArgs) {
@@ -30,22 +30,17 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   defaultShouldRevalidate,
 }) => (!formMethod && isSearchOnlyChange(currentUrl, nextUrl) ? false : defaultShouldRevalidate)
 
-const SortNames = {
-  popularity: 'Popularity',
-  score: 'Score',
-  createdAt: 'Newest',
-} as const
-
-const sortItems: Array<{ label: string; value: keyof typeof SortNames }> = [
-  { label: SortNames.popularity, value: 'popularity' },
-  { label: SortNames.score, value: 'score' },
-  { label: SortNames.createdAt, value: 'createdAt' },
+const sortItems: Array<{ label: string; value: CommentSort }> = [
+  { label: 'Popular', value: 'popularity' },
+  { label: 'Score', value: 'score' },
+  { label: 'Newest', value: 'createdAt' },
 ]
 
 export default function PostPage({ loaderData: { post }, matches }: Route.ComponentProps) {
   const user = matches[0].loaderData.user
   const { search } = useLocation()
-  const [commentSort, setCommentSort] = useState<keyof typeof SortNames>('popularity')
+  const [commentSort, setCommentSort] = useState<CommentSort>('popularity')
+  const [now] = useState(() => new Date())
   if (!post) {
     return (
       <div className="flex flex-col gap-3 p-6 lg:p-10">
@@ -60,25 +55,35 @@ export default function PostPage({ loaderData: { post }, matches }: Route.Compon
     <div className="flex flex-col">
       <PostArticle post={post} currentUser={user} />
       {post.comments.length > 0 && (
-        <div className="flex w-full max-w-[760px] flex-col gap-2 px-4 pb-10 lg:px-10">
-          <div>
-            <span>sort comments</span>
-            <SelectMenu
-              name="sort"
-              id="comment_sort"
-              items={sortItems}
-              selected={commentSort}
-              setSelected={sort =>
-                setCommentSort(sortItems.find(i => i.value === sort)?.value ?? 'popularity')
+        <section
+          aria-labelledby="comments-heading"
+          className="flex w-full max-w-[760px] flex-col gap-1 px-4 pb-10 lg:px-10"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="comments-heading" className="m-0 text-[15px] font-semibold">
+              {post.commentCount} {post.commentCount === 1 ? 'comment' : 'comments'}
+            </h2>
+            <Tabs
+              selectedKey={commentSort}
+              onSelectionChange={key =>
+                setCommentSort(sortItems.find(i => i.value === key)?.value ?? 'popularity')
               }
-            />
+            >
+              <TabList aria-label="Sort comments" className="flex gap-0.5">
+                {sortItems.map(i => (
+                  <Tab
+                    key={i.value}
+                    id={i.value}
+                    className="flex h-7 items-center rounded-md px-2.5 text-[13px] font-medium text-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent data-[selected]:bg-sel data-[selected]:text-ink"
+                  >
+                    {i.label}
+                  </Tab>
+                ))}
+              </TabList>
+            </Tabs>
           </div>
-          <div className="flex flex-col gap-2">
-            {post.comments.toSorted(byCommentSort(commentSort)).map(c => (
-              <Comment key={c.commentId} comment={c} currentUser={user} sortedBy={commentSort} />
-            ))}
-          </div>
-        </div>
+          <Thread comments={post.comments} sort={commentSort} currentUser={user} now={now} />
+        </section>
       )}
     </div>
   )

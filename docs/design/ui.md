@@ -109,5 +109,35 @@ in `app/utils/prefs.ts`.
 Interactive parts of the shell use react-aria-components: rail links and buttons,
 the density `ToggleButtonGroup`, sort `Tabs`, the account `Menu` and `SearchField`.
 A `RouterProvider` in the root makes their `href`s client-side navigations.
-Styles use tailwind-variants (`tv`). Comment threads, forms and dialogs still use
-Headless UI and the older styling.
+Styles use tailwind-variants (`tv`). Comment threads and the delete dialogs use
+react-aria-components too. `Forms.tsx` and `TagPicker` still use Headless UI and the
+older styling.
+
+## Comment threads
+
+`routes/post.tsx` renders the post (`PostArticle`), then a "N comments" section with a
+sort control (Popular, Score, Newest) and `components/thread/Thread.tsx`.
+
+- `flattenThread` (`utils/comments.ts`) walks the tree depth first, sorting each level,
+  into one list. Each row sets its own `margin-left` of 20px per depth, capped at
+  depth 6 so a deep chain still fits a 390px screen. A flat list makes the cap simple.
+- Top-level comments have a 2px `link` rule on the left; replies have a `line` rule.
+- Actions are a row of text buttons: Upvote, Reply, then Edit and Delete for the author.
+  Upvote is optimistic (`scoreAfterVote`). There is no downvote control. The
+  `/api/vote` route still accepts one.
+- **Slot for Save/Unsave:** a comment in `Thread.tsx` marks where a Save button goes,
+  between Reply and Edit.
+- A deleted comment with replies is blanked by the database (`body = '[deleted]'`,
+  no author). It shows "[deleted]", has no Edit or Delete, and keeps its replies.
+
+Reply and edit are inline forms (`CommentForm`); only delete uses a dialog
+(`ConfirmDialog`). Why:
+
+- A reply is written while reading the comment it answers. A modal hides that comment
+  and traps focus; an inline form keeps it in view.
+- Inline needs no focus trap, so the thread's keyboard map and Escape handling still apply.
+  Escape in the form cancels it and returns focus to the button that opened it.
+- Delete is destructive and one question, so it is an alert dialog. Focus starts on
+  Cancel and returns to the trigger on close. After a confirmed delete the comment
+  may vanish, so focus then falls back to the page.
+- The post-level "Comment" button in `PostArticle` opens the same form.

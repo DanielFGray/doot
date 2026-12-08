@@ -1,7 +1,5 @@
-import { CakeIcon, ExclamationIcon } from '@heroicons/react/outline'
 import { useState } from 'react'
 import { Button, Input, SelectMenu } from './Forms'
-import { Modal } from './Modal'
 
 export const Select = () => {
   const [value, setValue] = useState('')
@@ -52,46 +50,3 @@ export const Buttons = () => (
     </div>
   </div>
 )
-
-export const Modals = () => {
-  const [showDeleteModal, setShowDeleteModal] = useState(false)
-  const [showNormalModal, setShowNormalModal] = useState(false)
-  return (
-    <div>
-      <div className="space-x-2">
-        <Button primary onClick={() => setShowNormalModal(true)}>
-          open normal modal
-        </Button>
-        <Button className="bg-red-500" onClick={() => setShowDeleteModal(true)}>
-          open danger modal
-        </Button>
-      </div>
-      <Modal
-        open={showNormalModal}
-        title="a modal?"
-        close={() => setShowNormalModal(false)}
-        iconColor="text-primary-600"
-        confirmed={() => {
-          setShowNormalModal(false)
-        }}
-        icon={CakeIcon}
-        action="OK"
-      >
-        is this a modal?
-      </Modal>
-      <Modal
-        open={showDeleteModal}
-        title="Delete post?"
-        close={() => setShowDeleteModal(false)}
-        confirmed={() => {
-          setShowDeleteModal(false)
-        }}
-        danger
-        icon={ExclamationIcon}
-        action="delete"
-      >
-        Are you sure you want to delete your post?
-      </Modal>
-    </div>
-  )
-}
