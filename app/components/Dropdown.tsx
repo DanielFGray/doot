@@ -11,7 +11,7 @@ import { clsx } from '~/utils/classNames'
 
 type ListItems = Array<
   Array<{
-    Icon: (a: any) => JSX.Element
+    Icon: (a: any) => React.JSX.Element
     label: React.ReactNode
     action: () => void
     styles?: { iconClassNames?: string }

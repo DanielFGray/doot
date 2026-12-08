@@ -46,7 +46,7 @@ export function Modal({
   action: string,
   danger?: boolean
   iconColor?: `text-${Colors}-${500 | 600 | 700 | 800 | 900}`
-  icon: (props: React.ComponentProps<'svg'>) => JSX.Element
+  icon: (props: React.ComponentProps<'svg'>) => React.JSX.Element
 }) {
   const cancelButtonRef = useRef(null)
   return (

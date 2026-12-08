@@ -1,9 +1,8 @@
 import { isbot } from 'isbot'
-import ReactDOMServer from 'react-dom/server.browser'
+import ReactDOMServer from 'react-dom/server'
 import type { EntryContext } from 'react-router'
 import { ServerRouter } from 'react-router'
 
-// The browser build of react-dom/server provides the web-stream renderer, which Bun runs.
 export default async function handleRequest(
   request: Request,
   responseStatusCode: number,
