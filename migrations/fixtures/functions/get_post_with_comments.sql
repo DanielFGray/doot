@@ -1,7 +1,3 @@
--- require types/post_with_comments.sql
--- require functions/score_post.sql
--- require functions/comment_count.sql
--- require functions/comment_tree.sql
 create or replace function get_post_with_comments(
   post_id text,
   requested_by uuid default null

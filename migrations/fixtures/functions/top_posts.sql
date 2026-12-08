@@ -1,9 +1,4 @@
--- require types/post_info.sql
--- require functions/score_post.sql
--- require functions/comment_count.sql
--- require functions/post_popularity.sql
-create or replace function posts_with_tags(
-  tags tag[],
+create or replace function top_posts(
   requested_by uuid default null
 ) returns setof post_info as $$
   select
@@ -25,6 +20,7 @@ create or replace function posts_with_tags(
     lateral score_post(p.post_id) score,
     lateral comment_count(p.post_id),
     lateral post_popularity(score, p.created_at, comment_count) as popularity
-  where
-    tags && posts_with_tags.tags
+  order by
+    popularity desc
 $$ language sql stable;
+

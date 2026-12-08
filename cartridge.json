@@ -1,0 +1,11 @@
+{
+  "apiVersion": "server-ansible/v2",
+  "name": "doot",
+  "postgres": [
+    {
+      "database": "doot",
+      "extensions": ["citext", "pgcrypto", "pg_hashids"]
+    }
+  ],
+  "services": []
+}

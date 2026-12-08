@@ -4,23 +4,30 @@ a reddit clone built with remix.run, tailwind, and postgres
 
 ## running it
 
-You need [bun](https://bun.sh) and `docker` with the compose plugin.
+You need [bun](https://bun.sh) and the `ops` CLI, which provisions the dev
+database from `cartridge.json` (postgres with the citext, pgcrypto and
+pg_hashids extensions).
 
 1. `bun install`
 
-2. `bun run setup`
+2. `bun run db:up`
 
-    Asks a few questions and writes `.env`, starts postgres 18 in docker, then
-    creates the database and its owner role and applies the migrations.
+    Starts the local dev postgres, creates the dev, shadow and test databases,
+    and writes their connection settings to `.env`. The migration tooling also
+    reads `DATABASE_OWNER` (the dev owner role) and `DATABASE_URL` from `.env`;
+    add them if `db:up` has not.
 
-3. `bun run db:seed` (optional)
+3. `bun run db:reset`
+
+    Rebuilds the dev database and applies the migrations.
+
+4. `bun run db:seed` (optional)
 
     Loads existing data from a `pg_dump --data-only --inserts` file
     (`bun run db:seed path/to/dump.sql`, or set `SEED_FILE`; default
-    `db/data_dump.sql`). Rows for `sessions` are skipped. Create such a dump
-    with `bun run db:dump`.
+    `db/data_dump.sql`). Rows for `sessions` are skipped.
 
-4. `bun run start`
+5. `bun run start`
 
     Starts the development server.
 
@@ -29,12 +36,14 @@ You need [bun](https://bun.sh) and `docker` with the compose plugin.
 Schema changes use [graphile-migrate](https://github.com/graphile/migrate).
 
 - `migrations/committed/` holds applied migrations; never edit them.
-- Write new changes in `migrations/current.sql` and run `bun run db:watch`
-  to apply them as you save. `bun run db:commit` turns the file into a new
-  committed migration after checking it against a throwaway `_shadow` database.
-- `db/types`, `db/functions` and `db/views` hold the functions, types and views.
-  They are re-applied after every migrate, so edit them in place. A file lists
-  its dependencies with `-- require <dir>/<file>.sql` comments. Changing a
-  function's arguments or return type needs a `drop function` in a migration.
-- `bun run db:reset` drops the database and rebuilds it from the migrations.
-- `bun run db:migrate` applies pending migrations without dropping anything.
+- Write new changes in `migrations/current/1-current.sql` and run
+  `bun run db:watch` to apply them as you save. `bun run db:commit` turns the
+  file into a committed migration after checking it against the shadow database.
+- Functions, types and views live in `migrations/fixtures/{types,functions,views}`.
+  To change one, edit its fixture and add `--!include functions/<name>.sql` to
+  `current.sql`; commit inlines the file into the migration. Functions use
+  `create or replace`; changing a function's arguments or return type needs a
+  `drop function` first in `current.sql`. Types and views are dropped and
+  recreated.
+- `bun run db:reset` drops and rebuilds the dev database from the committed
+  migrations; `bun run db:migrate` applies pending ones.

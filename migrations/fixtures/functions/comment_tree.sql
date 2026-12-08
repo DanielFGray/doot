@@ -1,6 +1,3 @@
--- require types/comment_info.sql
--- require functions/score_post.sql
--- require functions/post_popularity.sql
 create or replace function comment_tree(
   comment_id uuid,
   requested_by uuid default null,

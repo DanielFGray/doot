@@ -1,7 +1,3 @@
--- require types/search_results.sql
--- require functions/score_post.sql
--- require functions/comment_count.sql
--- require functions/post_popularity.sql
 create or replace function search_posts(
   query text,
   requested_by uuid default null
